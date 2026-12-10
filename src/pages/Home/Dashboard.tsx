@@ -133,6 +133,12 @@ const Dashboard = () => {
   const onSystemSettingsChange = (setting: string, value: any) => {
     setSystemConfig({ [setting]: value }).then(() => getSystemConfig())
   }
+  const handleScanOpenRgb = (createSegments: boolean) => {
+    setSystemConfig({ openrgb_create_segments: createSegments }).then(() => {
+      getSystemConfig()
+      scanForOpenRgbDevices()
+    })
+  }
   const handleScan = () => {
     setScanning(0)
     scanForDevices()
@@ -380,33 +386,40 @@ const Dashboard = () => {
               </Box>
             </Tooltip>
             {!isAndroid && (
-              <Tooltip title="Scan for OpenRGB Devices">
-                <Fab
-                  aria-label="scan"
-                  onClick={() => {
-                    scanForOpenRgbDevices()
-                  }}
-                  style={{
-                    margin: '8px',
-                    zIndex: 0
-                  }}
+              <Tooltip
+                title="Scan for OpenRGB Devices"
+                sx={{ '&': { marginLeft: '0 !important' } }}
+              >
+                <Box
                   sx={{
-                    bgcolor: theme.palette.primary.main,
-                    '&:hover': {
-                      bgcolor: theme.palette.primary.light
-                    }
+                    m: 0,
+                    position: 'relative',
+                    zIndex: 0,
+                    marginLeft: '8px !important'
                   }}
                 >
-                  <img
-                    width={23}
-                    height="auto"
-                    src={openrgbLogo}
-                    alt="wled"
-                    style={{
-                      filter: `grayscale(100%) brightness(0)${theme.palette.primary.contrastText === '#fff' ? ' invert(1)' : ''}`
+                  <Popover
+                    type="fab"
+                    text="Create Segments?"
+                    noIcon
+                    onConfirm={() => {
+                      handleScanOpenRgb(true)
                     }}
-                  />
-                </Fab>
+                    onCancel={() => {
+                      handleScanOpenRgb(false)
+                    }}
+                  >
+                    <img
+                      width={23}
+                      height="auto"
+                      src={openrgbLogo}
+                      alt="wled"
+                      style={{
+                        filter: `grayscale(100%) brightness(0)${theme.palette.primary.contrastText === '#fff' ? ' invert(1)' : ''}`
+                      }}
+                    />
+                  </Popover>
+                </Box>
               </Tooltip>
             )}
             {!isAndroid && (

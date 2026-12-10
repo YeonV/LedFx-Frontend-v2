@@ -45,6 +45,13 @@ const DbGlobalActions = () => {
     setSystemConfig({ [setting]: value }).then(() => getSystemConfig())
   }
 
+  const handleScanOpenRgb = (createSegments: boolean) => {
+    setSystemConfig({ openrgb_create_segments: createSegments }).then(() => {
+      getSystemConfig()
+      scanForOpenRgbDevices()
+    })
+  }
+
   const handleScan = () => {
     setScanning(0)
     scanForDevices()
@@ -147,14 +154,15 @@ const DbGlobalActions = () => {
             Startup Assistant
           </Box>
         </Button>
-        <Button
-          color="inherit"
+        <Popover
+          noIcon
           variant="text"
-          aria-label="scan"
-          onClick={() => {
-            scanForOpenRgbDevices()
-          }}
+          color="inherit"
           style={{ padding: '11px', marginLeft: '0rem', flex: 1 }}
+          wrapperStyle={{ display: 'flex' }}
+          onConfirm={() => handleScanOpenRgb(true)}
+          onCancel={() => handleScanOpenRgb(false)}
+          text="Import Zones as Segments?"
         >
           <Box
             sx={{
@@ -185,7 +193,7 @@ const DbGlobalActions = () => {
             />
             Scan for OpenRGB devices
           </Box>
-        </Button>
+        </Popover>
         <Popover
           noIcon
           variant="text"
