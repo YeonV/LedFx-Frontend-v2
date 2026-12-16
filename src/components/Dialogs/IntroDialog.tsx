@@ -37,9 +37,11 @@ import { isAndroidApp } from '../FireTv/android.bridge'
 import { UPDATE_CONSENT, requestUpdateGrantIfNeeded } from '../FireTv/androidUpdateConsent'
 import {
   NOW_PLAYING_CONSENT,
-  requestNowPlayingGrantIfNeeded,
+  enableNowPlayingWhenGranted,
   shouldAskForNowPlaying
 } from '../FireTv/androidNowPlayingConsent'
+import AndroidExtrasStep from '../FireTv/AndroidExtrasStep'
+import { ANDROID_EXTRAS } from '../FireTv/androidExtras'
 
 export default function IntroDialog({ handleScan, scanning, setScanning }: any) {
   const intro = useStore((state) => state.intro)
@@ -107,6 +109,7 @@ export default function IntroDialog({ handleScan, scanning, setScanning }: any) 
 
   const schem = useStore((state) => state?.schemas?.audio?.schema)
   const schema = {
+    ...(schem?.$schema ? { $schema: schem.$schema } : {}),
     properties: {
       audio_device: schem?.properties?.audio_device || {},
       delay_ms: schem?.properties?.delay_ms || {},
@@ -204,20 +207,20 @@ export default function IntroDialog({ handleScan, scanning, setScanning }: any) 
         },
         action_right: handleNext
       },
-      isCC && {
+      (isCC || isAndroidApp()) && {
         key: 'theme',
         title: 'Choose your Theme',
         label_left: 'Lightmode',
         label_right: 'Darkmode',
         action_left: () => {
           window.localStorage.setItem('ledfx-theme', 'LightBw')
-          window.api.send('toMain', { command: 'set-lightmode' })
+          window.api?.send('toMain', { command: 'set-lightmode' })
           reloadTheme()
           handleNext()
         },
         action_right: () => {
           window.localStorage.setItem('ledfx-theme', 'DarkBw')
-          window.api.send('toMain', { command: 'set-darkmode' })
+          window.api?.send('toMain', { command: 'set-darkmode' })
           reloadTheme()
           handleNext()
         }
@@ -328,14 +331,20 @@ export default function IntroDialog({ handleScan, scanning, setScanning }: any) 
         label_right: NOW_PLAYING_CONSENT.accept,
         action_left: handleNext,
         action_right: () => {
-          // Switch the feature on and ask for the grant in one go: on its own
-          // the switch reads nothing, and on its own the grant does nothing.
-          onSystemSettingsChange('now_playing_enabled', true)
-          requestNowPlayingGrantIfNeeded()
+          enableNowPlayingWhenGranted(() => onSystemSettingsChange('now_playing_enabled', true))
           // Same fire-and-forget Intent, same race - see the 'updates' step.
           setTimeout(handleNext, 400)
         }
       },
+      isAndroidApp() &&
+        !askForNowPlaying && {
+          key: 'androidExtras',
+          icon: 'extension',
+          title: ANDROID_EXTRAS.title,
+          label_right: 'Continue',
+          action_left: (): any => false,
+          action_right: handleNext
+        },
       {
         key: 'tour',
         icon: 'checkCircleOutlined',
@@ -758,6 +767,7 @@ export default function IntroDialog({ handleScan, scanning, setScanning }: any) 
               {NOW_PLAYING_CONSENT.footnote}
             </Typography>
           )}
+          {steps[activeStep].key === 'androidExtras' && <AndroidExtrasStep />}
           <Stack
             direction={small ? 'column' : 'row'}
             gap={xsmall ? 1.5 : 3}

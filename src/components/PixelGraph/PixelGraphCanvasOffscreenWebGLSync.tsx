@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import useStore from '../../store/useStore'
 import { useShallow } from 'zustand/shallow'
 import hexColor from '../../pages/Devices/EditVirtuals/EditMatrix/Actions/hexColor'
+
+import { useSubscription } from '../../utils/Websocket/WebSocketProvider'
 
 const PixelGraphCanvasOffscreenWebGLSync = ({
   virtId,
@@ -54,44 +56,70 @@ const PixelGraphCanvasOffscreenWebGLSync = ({
   }
 
   useEffect(() => {
-    setTimeout(() => {
+    const timeoutId = setTimeout(() => {
       if (!transferredRef.current) {
         initializeWorker()
       }
+    }, 200)
 
-      const handleWebsockets = (e: any) => {
-        if (e.detail.id === virtId) {
-          const pixels =
-            config.transmission_mode === 'compressed'
-              ? hexColor(e.detail.pixels, config.transmission_mode)
-              : e.detail.pixels
-          // const shape = e.detail.shape
-          const rows = showMatrix ? virtuals[virtId]?.config?.rows || 1 : 1
-          const cols = Math.ceil(pixels.length / rows)
-
-          if (animationFrameRef.current) {
-            cancelAnimationFrame(animationFrameRef.current)
-          }
-
-          animationFrameRef.current = requestAnimationFrame(() => {
-            workerRef.current?.postMessage({ pixels, rows, cols })
-          })
-        }
+    return () => {
+      clearTimeout(timeoutId)
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current)
+        animationFrameRef.current = null
       }
+    }
+  }, [virtId, virtuals, pixelGraphs, devices, graphs, config, showMatrix])
 
-      document.addEventListener('visualisation_update', handleWebsockets)
-      return () => {
-        document.removeEventListener('visualisation_update', handleWebsockets)
-        workerRef.current?.terminate()
+  const handleWebsockets = useCallback(
+    (eventData: any) => {
+      if (eventData.id !== virtId) return
+
+      const post = (message: any) => {
         if (animationFrameRef.current) {
           cancelAnimationFrame(animationFrameRef.current)
         }
+
+        animationFrameRef.current = requestAnimationFrame(() => {
+          workerRef.current?.postMessage(message)
+        })
       }
-    }, 200)
-  }, [virtId, virtuals, pixelGraphs, devices, graphs, config, showMatrix])
+
+      if (eventData.rgba) {
+        const [srcRows, srcCols] = eventData.shape
+        const cols = showMatrix ? srcCols : srcRows * srcCols
+        const rows = showMatrix ? srcRows : 1
+
+        post({ rgba: eventData.rgba, rows, cols })
+        return
+      }
+
+      const pixels =
+        config.transmission_mode === 'compressed'
+          ? hexColor(eventData.pixels, config.transmission_mode)
+          : eventData.pixels
+      const rows = showMatrix ? virtuals[virtId]?.config?.rows || 1 : 1
+      const cols = Math.ceil(pixels.length / rows)
+
+      post({ pixels, rows, cols })
+    },
+    [virtId, virtuals, config, showMatrix]
+  )
+
+  useSubscription('visualisation_update', handleWebsockets)
+
+  useEffect(
+    () => () => {
+      workerRef.current?.terminate()
+      workerRef.current = null
+    },
+    []
+  )
 
   const render =
-    (virtuals[virtId]?.active && virtuals[virtId]?.effect?.name) || virtuals[virtId]?.streaming
+    active ||
+    (virtuals[virtId]?.active && virtuals[virtId]?.effect?.name) ||
+    virtuals[virtId]?.streaming
 
   if (!(graphs || intGraphs)) {
     return null

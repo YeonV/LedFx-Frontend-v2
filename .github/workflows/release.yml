@@ -7,7 +7,7 @@ jobs:
   build:
     name: Build & Release
     if: "startsWith(github.event.head_commit.message, 'Release') || startsWith(github.event.head_commit.message, 'Beta')"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         node-version: [24.x]
@@ -44,7 +44,7 @@ jobs:
       - name: Download latest audio-visualiser module
         run: |
           mkdir -p public/modules
-          curl -L -o public/modules/yz-audio-visualiser.js "https://github.com/mattallmighty/audio-visualiser/releases/latest/download/yz-audio-visualiser.js"
+          curl -L -o public/modules/yz-audio-visualiser.js "https://github.com/YeonV/audio-visualiser/releases/latest/download/yz-audio-visualiser.js"
           echo "Audio-visualiser module updated to latest release"
 
       - name: Build project
@@ -99,7 +99,7 @@ jobs:
           workflow: LedFx BuildPipeline UV
           repo: YeonV/LedFx-Builds
           token: ${{ secrets.FRONTEND_TOKEN }}
-          inputs: '{ "fversion": "${{ steps.get-id.outputs.id}}", "release": "${{ startsWith(github.event.head_commit.message, ''Beta'') && ''No'' || ''Yes'' }}" }'
+          inputs: '{ "fversion": "${{ steps.get-id.outputs.id}}", "version": "${{ steps.package-version.outputs.current-version }}", "release": "${{ startsWith(github.event.head_commit.message, ''Beta'') && ''No'' || ''Yes'' }}" }'
 
       # - name: 📂 Sync files
       #   continue-on-error: true

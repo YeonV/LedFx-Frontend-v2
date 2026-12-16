@@ -30,7 +30,8 @@ import storeUIPersist from './ui-persist/storeUIpersist'
 import storeUIPersistActions from './ui-persist/storeUIpersistActions'
 import storeSongDectector from './ui/storeSongDectector'
 import { log } from '../utils/helpers'
-import { frontendConfig, migrations, MigrationState } from './migrate'
+import { frontendConfig } from './frontendConfig'
+import { migrations, MigrationState } from './migrate'
 import storeMatrix from './ui/storeMatrix'
 import storePlaylist from './api/storePlaylist'
 import storeAssets from './api/storeAssets'
@@ -116,13 +117,19 @@ const useStore = create(
                   // another core's stale config before the real fetch lands.
                   'nowPlayingState',
                   'nowPlayingAvailable',
+                  'silenceSceneStatus',
                   // Points at an artwork asset in the core's cache, which the
                   // core deletes when Now Playing is switched off. Persisting
                   // it means a restart with nothing playing rehydrates a path
                   // to a file that no longer exists, and the player renders a
                   // 404 instead of its fallback.
                   'thumbnailPath',
-                  'albumArtCacheBuster'
+                  'albumArtCacheBuster',
+                  'configError',
+                  'schemasMissing',
+                  'audioDevices',
+                  'comPorts',
+                  'instanceLoaded'
                 ].includes(key)
             )
           )

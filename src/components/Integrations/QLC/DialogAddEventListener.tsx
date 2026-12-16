@@ -40,7 +40,7 @@ const Root = styled('div')(({ theme }) => ({
 interface ConfirmationDialogRawProps {
   onClose(..._args: unknown[]): unknown
   open: boolean
-  value: string
+  value: any
 }
 
 function ConfirmationDialogRaw(props: ConfirmationDialogRawProps) {
@@ -296,7 +296,9 @@ function ConfirmationDialogRaw(props: ConfirmationDialogRawProps) {
       open={open}
       {...other}
     >
-      <DialogTitle id="confirmation-dialog-title">Event Listener Setup: {valueProp}</DialogTitle>
+      <DialogTitle id="confirmation-dialog-title">
+        Event Listener Setup: {valueProp?.config?.name}
+      </DialogTitle>
       <DialogContent dividers>
         <DialogContentText>
           Trigger <b>Actions</b> based on <b>Events</b>.

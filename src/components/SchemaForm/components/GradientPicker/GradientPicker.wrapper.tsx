@@ -28,7 +28,8 @@ const GradientPickerWrapper = ({
 
   const virtual = getV()
   const source = virtual?.effect?.config?.gradient_source
-  const supportsAlbum = title === 'gradient' && source !== undefined
+  const supportsAlbum =
+    title === 'gradient' && (source === 'auto' || source === 'manual' || source === 'album')
   useNowPlayingEngine(supportsAlbum)
   const playing = useStore((state) => state.nowPlayingState)
   const settings = playing?.config.gradient
