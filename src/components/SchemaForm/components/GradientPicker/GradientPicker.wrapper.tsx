@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import useStore from '../../../../store/useStore'
+import useNowPlayingEngine from '../../../../hooks/useNowPlayingEngine'
 import GradientPicker from './GradientPicker'
 
 const GradientPickerWrapper = ({
@@ -26,6 +27,30 @@ const GradientPickerWrapper = ({
   }
 
   const virtual = getV()
+  const source = virtual?.effect?.config?.gradient_source
+  const supportsAlbum = title === 'gradient' && source !== undefined
+  useNowPlayingEngine(supportsAlbum)
+  const playing = useStore((state) => state.nowPlayingState)
+  const settings = playing?.config.gradient
+  const followsGlobal =
+    settings?.enabled && (!settings.virtual_ids.length || settings.virtual_ids.includes(virtId))
+  const album = supportsAlbum
+    ? {
+        enabled: source === 'album' || (source === 'auto' && !!followsGlobal),
+        gradient: settings ? playing?.artwork?.gradients?.[settings.variant]?.gradient : undefined,
+        toggle: (enabled: boolean) => {
+          if (!virtual?.effect?.type) return
+          updateEffect(
+            virtual.id,
+            virtual.effect.type,
+            {
+              gradient_source: enabled ? 'album' : 'manual'
+            },
+            false
+          )
+        }
+      }
+    : undefined
 
   const sendColorToVirtuals = (e: any) => {
     if (virtual && virtual.effect && virtual.effect.type) {
@@ -55,6 +80,7 @@ const GradientPickerWrapper = ({
       title={title}
       index={index}
       isGradient={isGradient}
+      album={album}
       wrapperStyle={wrapperStyle}
       colors={colors}
       handleAddGradient={handleAddGradient}

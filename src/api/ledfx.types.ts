@@ -3498,6 +3498,7 @@ export type EffectSpecificConfig = BandsEffectConfig | BandsMatrixEffectConfig |
  * @category Configs
  */
 export interface EffectConfig {
+  gradient_source?: 'auto' | 'album' | 'manual';
   type?: EffectType; // Use the literal union for the optional type
   across?: number;
   add_speed?: number;

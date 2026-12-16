@@ -39,6 +39,7 @@ const EffectSchemaForm = ({
       {schemaProperties &&
         model &&
         schemaProperties.map((s: any, i: number) => {
+          if (s.id === 'gradient_source') return null // rendered inside the gradient picker
           switch (s.type) {
             case 'multiselect':
               return (

@@ -5,6 +5,11 @@ export interface GradientPickerProps {
   title?: string
   index?: number
   isGradient?: boolean
+  album?: {
+    enabled: boolean
+    gradient?: string
+    toggle: (enabled: boolean) => void
+  }
   wrapperStyle?: CSSProperties
   colors?: any
   handleAddGradient?: any
