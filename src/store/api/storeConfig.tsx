@@ -44,6 +44,11 @@ export interface ISystemConfig {
     pitch_method: string
     pitch_tolerance: number
     onset_method: string
+    /** Optional: a core before these settings has none of them. */
+    onset_low_latency?: 'auto' | 'on' | 'off'
+    tempo_range?: 'auto' | 'slow' | 'house' | 'fast' | 'custom'
+    tempo_bpm?: number
+    beat_oscillator_source?: 'beats' | 'phase'
     stems_enabled: boolean
     stem_hop: number
     stem_threads: number
@@ -56,6 +61,9 @@ export interface ISystemConfig {
     max_frequencies: number[]
     min_frequency: number
     coeffs_type: string
+    /** Optional: a core before PCEN has neither. */
+    normalization?: 'gain' | 'pcen'
+    pcen_time_constant?: number
   }
   global_transitions: boolean
   virtuals: undefined
