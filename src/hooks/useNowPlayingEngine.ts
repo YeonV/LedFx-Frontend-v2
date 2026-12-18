@@ -11,7 +11,7 @@ import { useSubscription } from '../utils/Websocket/WebSocketProvider'
  * reported as enabled means the core is driving those virtuals right now, and
  * this browser has to stand down whatever it would have preferred.
  */
-const useNowPlayingEngine = () => {
+const useNowPlayingEngine = (enabled = true) => {
   const getNowPlaying = useStore((state) => state.getNowPlaying)
   const currentTrack = useStore((state) => state.spotify.currentTrack)
 
@@ -19,13 +19,13 @@ const useNowPlayingEngine = () => {
   // the core extracted are part of this payload, and a preview frozen at the
   // moment the widget opened would show the wrong album's colours.
   useEffect(() => {
-    getNowPlaying()
-  }, [getNowPlaying, currentTrack])
+    if (enabled) getNowPlaying()
+  }, [enabled, getNowPlaying, currentTrack])
 
   // A variant switched elsewhere produces no track change, so this event is the
   // only signal for it - and it also fires when artwork lands late.
   useSubscription('now_playing_gradient_changed', () => {
-    getNowPlaying()
+    if (enabled) getNowPlaying()
   })
 }
 

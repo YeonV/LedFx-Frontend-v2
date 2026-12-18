@@ -45,6 +45,7 @@ const EffectSchemaForm = ({
       {schemaProperties &&
         model &&
         schemaProperties.map((s, i) => {
+          if (s.id === 'gradient_source') return null // rendered inside the gradient picker
           const w = widgetFor(s, s.id, selectedType, true)
           const f: FieldSchema = { ...w.field, id: s.id }
           const error = errors?.[s.id]

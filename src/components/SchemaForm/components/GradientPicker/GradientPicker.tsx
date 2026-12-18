@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import Popper from '@mui/material/Popper'
 import ReactGPicker from 'react-gcolor-picker'
-import { TextField, Button, useTheme } from '@mui/material'
+import { TextField, Button, Switch, Typography, useTheme } from '@mui/material'
 import { Add } from '@mui/icons-material'
 import useClickOutside from '../../../../utils/useClickOutside'
 import Popover from '../../../Popover/Popover'
@@ -31,6 +31,7 @@ const GradientPicker = ({
   title = 'Color',
   index = 1,
   isGradient = false,
+  album,
   wrapperStyle = undefined,
   colors = undefined,
   handleAddGradient = undefined,
@@ -102,11 +103,12 @@ const GradientPicker = ({
     >
       <label className="MuiFormLabel-root" style={{ background: theme.palette.background.paper }}>
         {title && title.replaceAll('_', ' ').replaceAll('background', 'bg').replaceAll('name', '')}
+        {album?.enabled && ' · Album art'}
       </label>
       {}
       <div
         className={classes.picker}
-        style={{ background: pickerBgColorInt }}
+        style={{ background: (album?.enabled && album.gradient) || pickerBgColorInt }}
         aria-describedby={id}
         onClick={handleClick}
       />
@@ -134,97 +136,144 @@ const GradientPicker = ({
             // },
           }}
         >
-          <ReactGPicker
-            colorBoardHeight={150}
-            debounce
-            debounceMS={300}
-            format="hex"
-            gradient={isGradient}
-            solid
-            onChange={(c) => {
-              const normalized = normalizeGradient(c)
-              setPickerBgColorInt(normalized)
-              return sendColorToVirtuals(normalized)
-            }}
-            popupWidth={288}
-            showAlpha={false}
-            value={pickerBgColorInt}
-            defaultColors={Object.values(defaultColors)}
-          />
-          <div
-            style={{
-              marginTop: 2.5,
-              width: '100%',
-              display: 'flex',
-              justifyContent: 'flex-end'
-            }}
-          >
-            <Button
+          {album && (
+            <label
               style={{
-                width: 69,
-                height: 30,
-                borderRadius: 4,
-                border: '1px solid #999',
                 display: 'flex',
-                justifyContent: 'center',
                 alignItems: 'center',
-                fontSize: 24,
-                marginRight: 16,
+                width: 288,
+                padding: '4px 6px',
+                gap: 10,
                 cursor: 'pointer'
               }}
-              onClick={() => handleDeleteDialog()}
-              disabled={
-                colors &&
-                colors.length &&
-                colors.colors?.length &&
-                colors.gradients?.length &&
-                !(Object.keys(colors?.colors?.user)?.length > 0) &&
-                !(Object.keys(colors?.gradients?.user)?.length > 0)
-              }
             >
-              -
-            </Button>
-            <Popover
-              className={classes.addButton}
-              popoverStyle={{ padding: '0.5rem' }}
-              color="primary"
-              content={
-                <TextField
-                  autoFocus
-                  onClick={(e) => e.stopPropagation()}
-                  onKeyDown={(e: any) => e.key === 'Enter' && handleAddGradient(name)}
-                  error={
-                    colors?.length &&
+              <span style={{ flex: 1 }}>Album art</span>
+              {album.gradient && (
+                <span
+                  style={{ background: album.gradient, width: 80, height: 18, borderRadius: 5 }}
+                />
+              )}
+              <Switch
+                size="small"
+                checked={album.enabled}
+                onChange={(_, checked) => album.toggle(checked)}
+              />
+            </label>
+          )}
+          {album?.enabled ? (
+            <div style={{ width: '100%', padding: 6 }}>
+              <div
+                style={{
+                  background: album.gradient || pickerBgColorInt,
+                  height: 54,
+                  borderRadius: 6,
+                  marginBottom: 8
+                }}
+              />
+              <Typography variant="body2" color="text.secondary">
+                {album.gradient
+                  ? 'Follows the playing album.'
+                  : 'Waiting for artwork. Using your saved gradient.'}
+              </Typography>
+              <Button fullWidth onClick={() => album.toggle(false)} sx={{ mt: 1 }}>
+                Use manual gradient
+              </Button>
+            </div>
+          ) : (
+            <>
+              <ReactGPicker
+                colorBoardHeight={150}
+                debounce
+                debounceMS={300}
+                format="hex"
+                gradient={isGradient}
+                solid
+                onChange={(c) => {
+                  const normalized = normalizeGradient(c)
+                  setPickerBgColorInt(normalized)
+                  return sendColorToVirtuals(normalized)
+                }}
+                popupWidth={288}
+                showAlpha={false}
+                value={pickerBgColorInt}
+                defaultColors={Object.values(defaultColors)}
+              />
+              <div
+                style={{
+                  marginTop: 2.5,
+                  width: '100%',
+                  display: 'flex',
+                  justifyContent: 'flex-end'
+                }}
+              >
+                <Button
+                  style={{
+                    width: 69,
+                    height: 30,
+                    borderRadius: 4,
+                    border: '1px solid #999',
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    fontSize: 24,
+                    marginRight: 16,
+                    cursor: 'pointer'
+                  }}
+                  onClick={() => handleDeleteDialog()}
+                  disabled={
+                    colors &&
+                    colors.length &&
                     colors.colors?.length &&
                     colors.gradients?.length &&
-                    (Object.keys(colors.colors).indexOf(name) > -1 ||
-                      Object.values(colors.colors).filter((p) => p === pickerBgColorInt)?.length >
-                        0 ||
-                      Object.keys(colors.gradients).indexOf(name) > -1 ||
-                      Object.values(colors.gradients).filter((p) => p === pickerBgColorInt).length >
-                        0)
+                    !(Object.keys(colors?.colors?.user)?.length > 0) &&
+                    !(Object.keys(colors?.gradients?.user)?.length > 0)
                   }
-                  size="small"
-                  id="gradientNameInput"
-                  label="Enter name to save as..."
-                  style={{ marginRight: '1rem', flex: 1 }}
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value)
+                >
+                  -
+                </Button>
+                <Popover
+                  className={classes.addButton}
+                  popoverStyle={{ padding: '0.5rem' }}
+                  color="primary"
+                  content={
+                    <TextField
+                      autoFocus
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e: any) => e.key === 'Enter' && handleAddGradient(name)}
+                      error={
+                        colors?.length &&
+                        colors.colors?.length &&
+                        colors.gradients?.length &&
+                        (Object.keys(colors.colors).indexOf(name) > -1 ||
+                          Object.values(colors.colors).filter((p) => p === pickerBgColorInt)
+                            ?.length > 0 ||
+                          Object.keys(colors.gradients).indexOf(name) > -1 ||
+                          Object.values(colors.gradients).filter((p) => p === pickerBgColorInt)
+                            .length > 0)
+                      }
+                      size="small"
+                      id="gradientNameInput"
+                      label="Enter name to save as..."
+                      style={{ marginRight: '1rem', flex: 1 }}
+                      value={name}
+                      onChange={(e) => {
+                        setName(e.target.value)
+                      }}
+                    />
+                  }
+                  confirmDisabled={name.length === 0}
+                  onConfirm={() => {
+                    handleAddGradient(name, pickerBgColor)
+                    setName('')
+                    setAnchorEl(null)
                   }}
+                  startIcon=""
+                  size="medium"
+                  icon={<Add />}
                 />
-              }
-              confirmDisabled={name.length === 0}
-              onConfirm={() => {
-                handleAddGradient(name, pickerBgColor)
-                setName('')
-                setAnchorEl(null)
-              }}
-              startIcon=""
-              size="medium"
-              icon={<Add />}
-            />
-          </div>
+              </div>
+            </>
+          )}
         </div>
       </Popper>
       <DeleteColorsDialog setDialogOpen={setDialogOpen} dialogOpen={dialogOpen} />
