@@ -4,6 +4,7 @@ import { Accordion, AccordionSummary, Chip, Grid, Stack, Typography, useTheme } 
 import { SettingsAccordion, useStyles } from './SettingsComponents'
 import useStore from '../../store/useStore'
 import AudioCard from './AudioCard'
+import MelbankCard from './MelbankCard'
 import Webaudio from './Webaudio'
 import ClientAudioCard from './ClientAudioCard'
 import GeneralCard from './GeneralCard'
@@ -95,6 +96,7 @@ const SettingsNew = () => {
           )}
           <ClientAudioCard />
           <AudioCard className={`${classes.audioCard} step-settings-one`} />
+          <MelbankCard className={classes.audioCard} />
         </>
       </SettingsAccordion>
 

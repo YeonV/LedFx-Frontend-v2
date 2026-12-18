@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import useStore from '../../store/useStore'
 import Popover from '../../components/Popover/Popover'
 import { loadInstanceSource } from '../../components/SchemaForm/useInstanceOptions'
-import { audioDeviceName } from '../../components/SchemaForm/fields'
+import { audioDeviceName, filterFields } from '../../components/SchemaForm/fields'
 import BladeSchemaForm from '../../components/SchemaForm/SchemaForm/SchemaForm'
 import { Ledfx } from '../../api/ledfx'
 import { usePlaybackCapture } from '../../hooks/usePlaybackCapture'
@@ -129,6 +129,11 @@ const AudioCard = ({ className }: any) => {
   const getSystemConfig = useStore((state) => state.getSystemConfig)
   const schema = useStore((state) => state?.schemas?.audio?.schema)
   const model = useStore((state) => state?.config?.audio)
+  // tempo_bpm sets the tempo prior only when tempo_range is custom
+  const formSchema = useMemo(
+    () => filterFields(schema, (id) => id !== 'tempo_bpm' || model?.tempo_range === 'custom'),
+    [schema, model?.tempo_range]
+  )
   const audioDevices = useStore((state) => state.audioDevices)
   // the names are read here, outside a form field: load them
   useEffect(() => {
@@ -308,10 +313,10 @@ const AudioCard = ({ className }: any) => {
 
   return (
     <div className={className}>
-      {schema && (
+      {formSchema && (
         <BladeSchemaForm
           hideToggle
-          schema={schema}
+          schema={formSchema}
           model={model}
           onModelChange={(e) => {
             setSystemConfig({

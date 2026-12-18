@@ -271,6 +271,23 @@ export const widgetFor = (
 
 export type FormField = FieldSchema & { id: string; required: boolean; permitted: boolean }
 
+/**
+ * The schema with only the fields `keep` accepts, for a form that leaves out a field with no
+ * effect at the values it holds now (the audio form's tempo_bpm unless tempo_range is custom).
+ * A new schema: the one passed in is not changed.
+ */
+export const filterFields = (
+  schema: ObjectSchema | undefined,
+  keep: (id: string) => boolean
+): ObjectSchema | undefined =>
+  schema && {
+    ...schema,
+    properties: Object.fromEntries(
+      Object.entries(schema.properties ?? {}).filter(([id]) => keep(id))
+    ),
+    ...(schema.required ? { required: schema.required.filter((id) => keep(id)) } : {})
+  }
+
 /** SchemaForm order: `name` first, then required fields, then the rest; schema order within each. */
 export const orderFormProperties = (schema?: ObjectSchema): FormField[] => {
   const required = schema?.required ?? []
