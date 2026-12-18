@@ -6,6 +6,7 @@ import {
   unwrapNullable,
   orderFormProperties,
   orderEffectProperties,
+  filterFields,
   groupAudioDevices,
   audioDeviceName,
   instanceOptions,
@@ -712,4 +713,33 @@ test('widgetFor: an array of enum values is a multiselect', () => {
   assert.equal(widgetFor(stems as any, 'stems', 'bands', true).kind, 'multiselect')
   const freqs = { type: 'array', items: { type: 'integer' } }
   assert.equal(widgetFor(freqs as any, 'max_frequencies', undefined, true).kind, 'unsupported')
+})
+
+test('filterFields keeps the accepted fields and their required flags, and leaves the schema alone', () => {
+  const schema = {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: {
+      tempo_range: { type: 'string', enum: ['auto', 'custom'] },
+      tempo_bpm: { type: 'integer' },
+      min_volume: { type: 'number' }
+    },
+    required: ['tempo_range', 'tempo_bpm']
+  }
+  const before = JSON.stringify(schema)
+  const out = filterFields(schema, (id) => id !== 'tempo_bpm')
+  assert.deepEqual(Object.keys(out?.properties ?? {}), ['tempo_range', 'min_volume'])
+  assert.deepEqual(out?.required, ['tempo_range'])
+  assert.equal(out?.$schema, schema.$schema)
+  assert.deepEqual(
+    orderFormProperties(out).map((f) => f.id),
+    ['tempo_range', 'min_volume']
+  )
+  assert.equal(JSON.stringify(schema), before)
+  // no required list stays without one, and no schema stays no schema
+  assert.equal('required' in (filterFields({ properties: { a: {} } }, () => true) ?? {}), false)
+  assert.equal(
+    filterFields(undefined, () => true),
+    undefined
+  )
 })
