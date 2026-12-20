@@ -13,6 +13,10 @@ type Ids = Record<string, string>
 const newId = (ids: Ids, id: string) =>
   Object.prototype.hasOwnProperty.call(ids, id) ? ids[id] : id
 
+/** Whether LedFx changed any id: a report can also be about names or removed entries only. */
+export const hasNewIds = (ids: NewIds) =>
+  Object.values(ids).some((newIdsOfKind) => Object.keys(newIdsOfKind).length > 0)
+
 const unique = (ids: string[]) => [...new Set(ids)]
 
 const uniqueNewIds = (ids: Ids, old: string[]) => unique(old.map((id) => newId(ids, id)))

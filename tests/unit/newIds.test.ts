@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   flowWithNewIds,
+  hasNewIds,
   importedScenePlaylist,
   importedVirtualOrder,
   mappingWithNewIds,
@@ -115,6 +116,21 @@ test('a button keeps what it does, with the new ids', () => {
 test('a name that every object has as a property is no id', () => {
   const order = [{ virtId: 'constructor', order: 0 }]
   assert.deepEqual(virtualOrderWithNewIds(order, ids), order)
+})
+
+test('a report can be about something else than ids', () => {
+  const none: NewIds = {
+    devices: {},
+    virtuals: {},
+    scenes: {},
+    playlists: {},
+    integrations: {},
+    venues: {},
+    user_presets: {}
+  }
+  assert.equal(hasNewIds(none), false)
+  assert.equal(hasNewIds({ ...none, venues: { stage: 'ven_1' } }), true)
+  assert.equal(hasNewIds({ ...none, user_presets: { rainbow: { slow: 'pst_1' } } }), true)
 })
 
 test('the nodes and lines of a flow layout', () => {
