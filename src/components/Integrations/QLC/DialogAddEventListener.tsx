@@ -48,7 +48,7 @@ function ConfirmationDialogRaw(props: ConfirmationDialogRawProps) {
   const [valueState, setValue] = React.useState(valueProp)
   const [checkButtonType, setButtonType] = React.useState(false)
   const [checkSliderType, setSliderType] = React.useState(false)
-  const [checkID, setID] = React.useState(null)
+  const [checkID, setID] = React.useState<string | null>(null)
   const [dropDownRenderList, setdropDownRenderList] = React.useState([])
   const [switchValue, setSwitchValue] = React.useState(false)
   const [sliderValue, setSliderValue] = React.useState(0)
@@ -142,7 +142,7 @@ function ConfirmationDialogRaw(props: ConfirmationDialogRawProps) {
       setformData(newFormState)
     } else {
       const qlcDatanewArr: any = qlcData.slice()
-      qlcDatanewArr[0][event.target.value[0]] = value
+      if (checkID !== null) qlcDatanewArr[0][checkID] = value
       const newqlcPayload = Object.assign({}, ...qlcDatanewArr)
       const newSliderState = {
         ...formData,
