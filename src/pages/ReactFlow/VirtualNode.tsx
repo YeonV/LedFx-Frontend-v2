@@ -3,18 +3,13 @@ import useStore from '../../store/useStore'
 import DeviceCard from '../Devices/DeviceCard/DeviceCard.wrapper'
 import { listedIds } from '../../utils/helperNames'
 
-const VirtualNode = ({ data }: { data: { label: string } }) => {
+const VirtualNode = ({ id }: { id: string }) => {
   const virtuals = useStore((state) => state.virtuals)
   const showComplex = useStore((state) => state.showComplex)
   const showGaps = useStore((state) => state.showGaps)
 
-  const filteredVirtuals = virtuals
-    ? listedIds(virtuals, { showComplex, showGaps }).map((v) => virtuals[v])
-    : []
+  const virtual = listedIds(virtuals, { showComplex, showGaps }).includes(id) ? id : ''
 
-  const virtual = filteredVirtuals.find((v) => v.config.name === data.label)?.id || ''
-
-  // console.log('VirtualNode data:', data, virtual)
   return (
     <div style={{ width: '400px' }}>
       <DeviceCard virtual={virtual} index={0} />
