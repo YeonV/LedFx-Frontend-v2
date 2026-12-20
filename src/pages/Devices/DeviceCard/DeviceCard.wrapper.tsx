@@ -5,6 +5,7 @@ import DeviceCard from './DeviceCard'
 import { IVirtualOrder } from '../../../store/api/storeVirtuals'
 import { Button, Popover } from '@mui/material'
 import { ArrowBackIos, ArrowForwardIos } from '@mui/icons-material'
+import { blenderOf, helpersOf, isHelperName } from '../../../utils/helperNames'
 import { deviceOf } from '../../../utils/ownVirtual'
 
 const DeviceCardWrapper = ({ virtual, index }: { virtual: any; index: number }) => {
@@ -51,36 +52,24 @@ const DeviceCardWrapper = ({ virtual, index }: { virtual: any; index: number }) 
       isStreaming
   )
 
+  // Deletes a virtual with its blender helpers. Without one of its helpers a blender can't run,
+  // so deleting one deletes all three and stops the blender, but keeps its virtual.
   const handleDeleteDevice = () => {
-    const toDelete: string[] = []
-    let core = virtual
-    const isComplex =
-      virtual.endsWith('-mask') ||
-      virtual.endsWith('-foreground') ||
-      virtual.endsWith('-background')
-    if (isComplex) {
-      core = virtual.replace(/-mask|-foreground|-background/g, '')
-      if (virtuals[core].effect.type === 'blender') {
-        removeEffectfromHistory('blender', core).then(() => {
-          setTimeout(() => {
-            getVirtuals()
-            getDevices()
-          }, 500)
-        })
-      }
+    const blender = isHelperName(virtuals[virtual].config.name)
+      ? blenderOf(virtual, virtuals)
+      : undefined
+    if (blender?.effect.type === 'blender') {
+      removeEffectfromHistory('blender', blender.id).then(() => {
+        setTimeout(() => {
+          getVirtuals()
+          getDevices()
+        }, 500)
+      })
     }
-    Object.keys(virtuals).map((v) => {
-      if (
-        (!isComplex && v === core) ||
-        v === `${core}-mask` ||
-        v === `${core}-foreground` ||
-        v === `${core}-background`
-      ) {
-        toDelete.push(v)
-      }
-      return null
-    })
-    Promise.all(toDelete.map(async (v) => await deleteVirtual(virtuals[v]?.id))).then(() => {
+    const toDelete = blender
+      ? helpersOf(blender, virtuals)
+      : [virtual, ...helpersOf(virtuals[virtual], virtuals)]
+    Promise.all(toDelete.map((id) => deleteVirtual(id))).then(() => {
       getVirtuals()
     })
   }
