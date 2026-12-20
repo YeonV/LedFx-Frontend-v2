@@ -1,6 +1,13 @@
 import { produce } from 'immer'
 import { Ledfx } from '../../api/ledfx'
+import { integrationOfType } from '../../utils/integrations'
 import type { IStore } from '../useStore'
+import useStore from '../useStore'
+
+const callQLC = async (method: 'GET' | 'POST' | 'PUT' | 'DELETE', body?: any) => {
+  const qlc = integrationOfType('qlc', useStore.getState().integrations)
+  return qlc && (await Ledfx(`/api/integrations/qlc/${qlc.id}`, method, body))
+}
 
 const storeQLCActions = (set: any) => ({
   setQLCEmbedUrl: (url: string) =>
@@ -85,7 +92,7 @@ const storeQLCActions = (set: any) => ({
     }
   },
   getQLCWidgets: async () => {
-    const resp = await Ledfx('/api/integrations/qlc/qlc')
+    const resp = await callQLC('GET')
     // const res = await resp.json()
     if (resp) {
       set(
@@ -98,16 +105,15 @@ const storeQLCActions = (set: any) => ({
     }
   },
   addQLCSongTrigger: async ({ event_type, event_filter, qlc_payload }: any) => {
-    await Ledfx('/api/integrations/qlc/qlc', 'POST', {
+    await callQLC('POST', {
       event_type,
       event_filter,
       qlc_payload
     })
   },
-  toggleQLCTrigger: (QLCId: string, config: any) =>
-    Ledfx(`/api/integrations/qlc/${QLCId}`, 'PUT', config),
+  toggleQLCTrigger: (config: any) => callQLC('PUT', config),
   deleteQLCTrigger: async (config: any) => {
-    await Ledfx('/api/integrations/qlc/qlc', 'DELETE', config)
+    await callQLC('DELETE', config)
     // set(state=>state.getIntegrations())
   }
 })

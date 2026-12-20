@@ -24,6 +24,7 @@ import useStore from '../../store/useStore'
 import { WebMidi } from 'webmidi'
 import LpColorPicker from './LpColorPicker'
 import ColorTypePicker from './ColorTypePicker'
+import useIntegration from '../../hooks/useIntegration'
 
 const LaunchpadSettings = ({ onClick }: { onClick: () => void }) => {
   const [open, setOpen] = useState(false)
@@ -39,7 +40,7 @@ const LaunchpadSettings = ({ onClick }: { onClick: () => void }) => {
 
   const midiOutput = useStore((state) => state.midiOutput)
   const midiEvent = useStore((state) => state.midiEvent)
-  const integrations = useStore((state) => state.integrations)
+  const spotifyIntegration = useIntegration('spotify')
   const currentTrack = useStore((state) => state.spotify.currentTrack)
   const spAuthenticated = useStore((state) => state.spotify.spAuthenticated)
   const sendSpotifyTrack = useStore((state) => state.spotify.sendSpotifyTrack)
@@ -217,7 +218,7 @@ const LaunchpadSettings = ({ onClick }: { onClick: () => void }) => {
                   ]}
                 />
               </Button>
-              {integrations.spotify?.active && spAuthenticated && (
+              {spotifyIntegration?.active && spAuthenticated && (
                 <Button onClick={() => setSendSpotifyTrack(!sendSpotifyTrack)}>
                   <BladeIcon
                     name="mdi:spotify"

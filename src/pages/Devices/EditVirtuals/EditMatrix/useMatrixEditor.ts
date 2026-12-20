@@ -3,15 +3,14 @@ import { useState, useMemo, useCallback, useEffect } from 'react'
 import { DragEndEvent, DragStartEvent, DragOverEvent } from '@dnd-kit/core'
 import { produce } from 'immer'
 import { MCell, IMCell, extractGroups, applyStoredGroups } from './M.utils'
-import { processArray, reverseProcessArray } from './processMatrix'
+import { gapId, processArray, reverseProcessArray } from './processMatrix'
 import { transpose } from '../../../../utils/helpers'
 import { Ledfx } from '../../../../api/ledfx'
 import type { MatrixEditorAPI } from './MatrixEditorAPI.types'
 import useStore from '../../../../store/useStore'
 
 export const useMatrixEditor = (virtual: any): MatrixEditorAPI => {
-  // Dummy device that backs every empty cell in the saved segment list.
-  const gapDeviceId = `gap-${virtual.id}`
+  const devices = useStore((state) => state.devices)
 
   // Group ids the backend cannot store, kept per virtual in the persisted store.
   const storedGroups = useStore((state) => state.matrixGroups[virtual.id])
@@ -27,8 +26,8 @@ export const useMatrixEditor = (virtual: any): MatrixEditorAPI => {
   // reverseProcessArray had to invent.
   const loadMatrix = useCallback(
     (segments: any[], cols: number) =>
-      applyStoredGroups(reverseProcessArray(segments, cols), storedGroups),
-    [storedGroups]
+      applyStoredGroups(reverseProcessArray(segments, devices, cols), storedGroups),
+    [storedGroups, devices]
   )
 
   const [m, setM] = useState<IMCell[][]>(() =>
@@ -49,13 +48,10 @@ export const useMatrixEditor = (virtual: any): MatrixEditorAPI => {
   const [pixelGroups, setPixelGroups] = useState<number>(0)
   const [error, setError] = useState<{ row: number; col: number }[]>([])
 
-  const devices = useStore((state) => state.devices)
-
   // Zustand hooks for external actions
   const getVirtuals = useStore((state) => state.getVirtuals)
   const getDevices = useStore((state) => state.getDevices)
   const addVirtual = useStore((state) => state.addVirtual)
-  const addDevice = useStore((state) => state.addDevice)
   const setEffect = useStore((state) => state.setEffect)
   const updateVirtual = useStore((state) => state.updateVirtual)
 
@@ -176,43 +172,6 @@ export const useMatrixEditor = (virtual: any): MatrixEditorAPI => {
     }
   }, [])
 
-  const createGapDevice = useCallback(
-    () =>
-      addDevice({
-        type: 'dummy',
-        config: {
-          center_offset: 0,
-          icon_name: 'mdi:eye-off',
-          name: gapDeviceId,
-          pixel_count: 4096,
-          refresh_rate: 64
-        }
-      }),
-    [addDevice, gapDeviceId]
-  )
-
-  // processArray emits a `gap-<virtualId>` segment for every run of empty
-  // cells, but the dummy device backing them is only created for virtuals that
-  // start out with no segments at all. Any other virtual saved with a hole in
-  // it gets the whole POST rejected with "Invalid device id" and rolled back,
-  // so the layout silently refuses to persist. Re-check against a freshly
-  // fetched device list before creating one: add_new_device derives the id
-  // straight from the name without de-duplicating.
-  const ensureGapDevice = useCallback(
-    (segments: ReturnType<typeof processArray>) => {
-      const gapExists = () =>
-        Object.values(useStore.getState().devices).some((d: any) => d.id === gapDeviceId)
-
-      if (!segments.some(([deviceId]) => deviceId === gapDeviceId)) return Promise.resolve()
-      if (gapExists()) return Promise.resolve()
-
-      return getDevices()
-        .then(() => (gapExists() ? null : createGapDevice()))
-        .then(() => getDevices())
-    },
-    [gapDeviceId, getDevices, createGapDevice]
-  )
-
   // `rows` and `segments` describe the same grid and must always be written
   // together from the same matrix: on load the column count is derived as
   // pixel_count / rows, so a mismatched pair re-chunks the flat pixel list at
@@ -220,15 +179,12 @@ export const useMatrixEditor = (virtual: any): MatrixEditorAPI => {
   const saveMatrix = useCallback(() => {
     const saved = m
     const rows = saved.length
-    const segments = processArray(saved.flat(), virtual.id)
+    const segments = processArray(saved.flat())
 
-    return ensureGapDevice(segments)
-      .then(() =>
-        addVirtual({
-          id: virtual.id,
-          config: { ...virtual.config, rows }
-        })
-      )
+    return addVirtual({
+      id: virtual.id,
+      config: { ...virtual.config, rows }
+    })
       .then(() => Ledfx(`/api/virtuals/${virtual.id}`, 'POST', { segments }))
       .then((res: any) => {
         // Only re-base the dirty check when the backend actually accepted the
@@ -244,7 +200,7 @@ export const useMatrixEditor = (virtual: any): MatrixEditorAPI => {
         getVirtuals()
         getDevices()
       })
-  }, [m, virtual, ensureGapDevice, addVirtual, getVirtuals, getDevices, setMatrixGroups])
+  }, [m, virtual, addVirtual, getVirtuals, getDevices, setMatrixGroups])
 
   // Dimension changes are local state only. Persisting them is the job of the
   // slider's onChangeCommitted, so dragging doesn't fire a save (and a rows
@@ -307,22 +263,15 @@ export const useMatrixEditor = (virtual: any): MatrixEditorAPI => {
 
   useEffect(() => {
     if (virtual.segments.length === 0) {
-      if (!Object.values(devices).some((d) => d.id === gapDeviceId)) {
-        createGapDevice().then(() => {
-          Ledfx(`/api/virtuals/${virtual.id}`, 'POST', {
-            segments: [[gapDeviceId, 0, virtual.config.rows * virtual.config.rows - 1, false]]
-          }).then(() => {
-            getDevices()
-            getVirtuals().then(() => {
-              setEffect(virtual.id, 'equalizer2d', { bands: virtual.config.rows }, true).then(
-                () => {
-                  updateVirtual(virtual.id, true)
-                }
-              )
-            })
+      Ledfx(`/api/virtuals/${virtual.id}`, 'POST', {
+        segments: [[gapId, 0, virtual.config.rows * virtual.config.rows - 1, false]]
+      }).then(() => {
+        getVirtuals().then(() => {
+          setEffect(virtual.id, 'equalizer2d', { bands: virtual.config.rows }, true).then(() => {
+            updateVirtual(virtual.id, true)
           })
         })
-      }
+      })
     } else {
       setM(loadMatrix(virtual.segments, colN))
     }

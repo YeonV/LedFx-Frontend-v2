@@ -69,6 +69,8 @@ export interface Effect {
   config: VirtualConfig;
   id: string;
   is_device: string | boolean; 
+  /** The part of a device this virtual was made for; absent before LedFx 3 */
+  part_of?: { device_id: string; part: string } | null;
   auto_generated: boolean;
   segments: Segment[];
   pixel_count: number;
@@ -122,6 +124,8 @@ export interface DeviceSpecific {
   online: boolean;
   virtuals: string[]; 
   active_virtuals: string[]; 
+  /** The virtual whose is_device names this device; null without one, absent before LedFx 3 */
+  own_virtual_id?: string | null;
 }
 
 /**
@@ -146,6 +150,8 @@ export interface Device {
   online: boolean;
   virtuals: string[]; 
   active_virtuals: string[]; 
+  /** The virtual whose is_device names this device; null without one, absent before LedFx 3 */
+  own_virtual_id?: string | null;
 }
 
 // Scene Configuration

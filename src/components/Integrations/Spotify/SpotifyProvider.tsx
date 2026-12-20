@@ -22,6 +22,7 @@ import {
 import { getTime } from '../../../utils/helpers'
 import { SpState, spDevice } from '../../../store/ui/SpState'
 import { log } from '../../../utils/log'
+import useIntegration from '../../../hooks/useIntegration'
 
 // --- Interfaces & Contexts ---
 
@@ -78,7 +79,7 @@ const SpotifyProvider = ({ children }: ISpotifyProviderProps) => {
   const intervalIdRef = useRef<NodeJS.Timeout | null>(null)
 
   // --- Zustand Store ---
-  const integrations = useStore((state) => state.integrations)
+  const spotifyIntegration = useIntegration('spotify')
   const setSpotifyDevice = useStore((state) => state.setSpDevice)
   const setSpDevices = useStore((state) => state.setSpDevices)
   const setPlayer = useStore((state) => state.setPlayer)
@@ -201,13 +202,13 @@ const SpotifyProvider = ({ children }: ISpotifyProviderProps) => {
 
   // --- Effect for Triggers ---
   useEffect(() => {
-    if (!integrations.spotify?.active || !integrations.spotify?.data) {
+    if (!spotifyIntegration?.active || !spotifyIntegration?.data) {
       setCurrentTriggers([])
       return
     }
     const triggersNew: SpotifyTrigger[] = []
     let id = 1
-    const temp = integrations.spotify.data
+    const temp = spotifyIntegration.data
     const currentTrackId = spotifyState?.track_window?.current_track?.id || spState?.item?.id
     if (temp && currentTrackId) {
       Object.keys(temp).forEach((sceneId) => {
@@ -237,8 +238,8 @@ const SpotifyProvider = ({ children }: ISpotifyProviderProps) => {
     triggersNew.sort((a, b) => a.position_ms - b.position_ms)
     setCurrentTriggers(triggersNew)
   }, [
-    integrations.spotify?.active,
-    integrations.spotify?.data,
+    spotifyIntegration?.active,
+    spotifyIntegration?.data,
     spotifyState?.track_window?.current_track?.id,
     spState?.item?.id,
     sceneTriggers
@@ -284,8 +285,8 @@ const SpotifyProvider = ({ children }: ISpotifyProviderProps) => {
   // --- Effect for Polling ---
   useEffect(() => {
     const shouldPoll = !!(
-      integrations.spotify?.active &&
-      integrations.spotify.status === 1 &&
+      spotifyIntegration?.active &&
+      spotifyIntegration.status === 1 &&
       spotifyAuthToken &&
       true
     )
@@ -354,8 +355,8 @@ const SpotifyProvider = ({ children }: ISpotifyProviderProps) => {
     }
   }, [
     spotifyAuthToken,
-    integrations.spotify?.active,
-    integrations.spotify?.status,
+    spotifyIntegration?.active,
+    spotifyIntegration?.status,
     player,
     setSpDevices,
     setSpState,
@@ -367,8 +368,8 @@ const SpotifyProvider = ({ children }: ISpotifyProviderProps) => {
   // --- Effect for SDK Initialization ---
   useEffect(() => {
     if (
-      !integrations.spotify?.active ||
-      integrations.spotify.status !== 1 ||
+      !spotifyIntegration?.active ||
+      spotifyIntegration.status !== 1 ||
       !spotifyAuthToken ||
       player ||
       (window as any).Spotify
@@ -497,8 +498,8 @@ const SpotifyProvider = ({ children }: ISpotifyProviderProps) => {
       ;(window as any).onSpotifyWebPlaybackSDKReady = undefined
     }
   }, [
-    integrations.spotify?.active,
-    integrations.spotify?.status,
+    spotifyIntegration?.active,
+    spotifyIntegration?.status,
     spotifyAuthToken,
     player,
     attemptTokenRefresh,
@@ -544,7 +545,7 @@ const SpotifyProvider = ({ children }: ISpotifyProviderProps) => {
   ])
 
   // --- Render ---
-  return integrations.spotify?.active ? (
+  return spotifyIntegration?.active ? (
     <SpotifyVolumeContext.Provider value={volume}>
       <SpStateContext.Provider value={spState}>
         <SpotifyStateContext.Provider value={spotifyState}>

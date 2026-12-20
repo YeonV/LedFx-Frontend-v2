@@ -16,6 +16,7 @@ import { spotifyPlaySong } from '../../../../../utils/spotifyProxies'
 import Popover from '../../../../Popover/Popover'
 import { SpStateContext, SpotifyStateContext } from '../../SpotifyProvider'
 import { getTime } from '../../../../../utils/helpers'
+import useIntegration from '../../../../../hooks/useIntegration'
 
 const PREFIX = 'SpTriggerTable'
 
@@ -69,7 +70,7 @@ const Root = styled('div')(({ theme }: any) => ({
 }))
 
 export default function SpotifyTriggerTable() {
-  const integrations = useStore((state) => state.integrations)
+  const spotifyIntegration = useIntegration('spotify')
   const scenes = useStore((state) => state.scenes)
   const getIntegrations = useStore((state) => state.getIntegrations)
   const spotifyDevice = useStore((state) => state.spotify.spotifyDevice)
@@ -93,8 +94,8 @@ export default function SpotifyTriggerTable() {
   useEffect(() => {
     const triggersNew: any = []
     let id = 1
-    if (integrations?.spotify?.data) {
-      const temp = integrations?.spotify?.data
+    if (spotifyIntegration?.data) {
+      const temp = spotifyIntegration.data
       Object.keys(temp).map((key) => {
         const temp1 = temp[key]
         const sceneName = temp1?.name
@@ -121,7 +122,7 @@ export default function SpotifyTriggerTable() {
       addToSpTriggerList(triggersNew, 'create')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [integrations])
+  }, [spotifyIntegration])
 
   const updateSpTrigger = (rowData: any, val: any) => {
     let sceneKey

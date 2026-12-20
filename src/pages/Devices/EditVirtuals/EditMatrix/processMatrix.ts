@@ -1,7 +1,28 @@
+import type { Device } from '../../../../api/ledfx.types'
+
 type InputType = { deviceId: string; pixel: number; group?: string }
 type OutputType = [string, number, number, boolean]
 
-export function processArray(inputArray: InputType[], gapname = ''): OutputType[] {
+/** The device id of a segment whose pixels go to no device. */
+export const gapId = 'gap'
+
+/**
+ * Whether a segment is a gap. Earlier versions of this editor made one with the id
+ * "gap-<virtual id>" and a dummy device for it, so those are read as gaps too.
+ */
+export const isGap = (deviceId: string, devices: Record<string, Device>) =>
+  deviceId === gapId ||
+  (deviceId.startsWith('gap-') && (devices[deviceId]?.type ?? 'dummy') === 'dummy')
+
+/** A layout in which the cells of a gap are empty, as they are in the editor. */
+export const withEmptyGaps = (m: InputType[][], devices: Record<string, Device>): InputType[][] =>
+  m.map((row) =>
+    row.map((cell) =>
+      isGap(cell.deviceId, devices) ? { deviceId: '', pixel: 0, group: '0-0' } : cell
+    )
+  )
+
+export function processArray(inputArray: InputType[]): OutputType[] {
   const outputArray: OutputType[] = []
   let startPixel: number | null = null
   let endPixel: number | null = null
@@ -13,7 +34,7 @@ export function processArray(inputArray: InputType[], gapname = ''): OutputType[
     if (inputArray[i].deviceId !== '') {
       if (deviceId === '') {
         if (gapStart !== null) {
-          outputArray.push([`gap-${gapname}`, gapStart, i - 1, false])
+          outputArray.push([gapId, gapStart, i - 1, false])
           gapStart = null
         }
         deviceId = inputArray[i].deviceId
@@ -48,7 +69,7 @@ export function processArray(inputArray: InputType[], gapname = ''): OutputType[
     outputArray.push([deviceId, startPixel as number, endPixel as number, flip])
   }
   if (gapStart !== null) {
-    outputArray.push([`gap-${gapname}`, gapStart, inputArray.length - 1, false])
+    outputArray.push([gapId, gapStart, inputArray.length - 1, false])
   }
 
   for (let i = 0; i < outputArray.length; i++) {
@@ -71,14 +92,18 @@ export function processArray(inputArray: InputType[], gapname = ''): OutputType[
  * MCell and made that whole segment invisible to the group tools. Real group
  * ids are layered back on afterwards by `applyStoredGroups`.
  */
-export function reverseProcessArray(outputArray: OutputType[], cols?: number): InputType[][] {
+export function reverseProcessArray(
+  outputArray: OutputType[],
+  devices: Record<string, Device>,
+  cols?: number
+): InputType[][] {
   const inputArray: InputType[] = []
   const finalArray: InputType[][] = []
 
   for (let i = 0; i < outputArray.length; i += 1) {
     const [deviceId, startPixel, endPixel, flip] = outputArray[i]
     const group = `seg-${i}`
-    if (deviceId.startsWith('gap-')) {
+    if (isGap(deviceId, devices)) {
       for (let j = startPixel; j <= endPixel; j += 1) {
         inputArray.push({ deviceId: '', pixel: j, group: '0-0' })
       }
