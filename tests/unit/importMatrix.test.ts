@@ -44,8 +44,7 @@ test('an unknown device has the pixels that the layout needs', () => {
   const layout = [
     [
       { deviceId: 'shelf', pixel: 7 },
-      { deviceId: 'shelf', pixel: 3 },
-      { deviceId: 'gap-matrix', pixel: 9 }
+      { deviceId: 'shelf', pixel: 3 }
     ]
   ]
   assert.deepEqual(

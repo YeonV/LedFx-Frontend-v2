@@ -35,8 +35,7 @@ export const findLayoutDevices = (
     layoutDevices.find((device) => device.deviceId === deviceId)?.name || deviceId
 
   for (const { deviceId, pixel } of m.flat()) {
-    // Gaps are handled separately, at save time, by ensureGapDevice.
-    if (!deviceId || deviceId.startsWith('gap-') || known[deviceId]) continue
+    if (!deviceId || known[deviceId]) continue
     const device =
       devices[deviceId] ??
       Object.values(devices).find(({ config }) => config.name === nameOf(deviceId))

@@ -27,6 +27,7 @@ import { findLayoutDevices, withDeviceIds, type LayoutDevices } from '../importM
 import type { IDevice, IMCell } from '../M.utils'
 import type { Device } from '../../../../../api/ledfx.types'
 import ImportDevicesDialog from '../ImportDevicesDialog'
+import { withEmptyGaps } from '../processMatrix'
 import { isListed } from '../../../../../utils/helperNames'
 
 const MActionBar = ({
@@ -157,13 +158,14 @@ const MActionBar = ({
   const applyImportedMatrix = useCallback(
     (matrixData: any, layoutDevices: IDevice[] = []) => {
       if (!Array.isArray(matrixData)) return
-      const { known, unknown } = findLayoutDevices(matrixData, layoutDevices, devices)
+      const layout = withEmptyGaps(matrixData, devices)
+      const { known, unknown } = findLayoutDevices(layout, layoutDevices, devices)
       if (unknown.length === 0) {
-        setM(withDeviceIds(matrixData, known))
+        setM(withDeviceIds(layout, known))
         showSnackbar('success', 'Matrix layout imported!')
         return
       }
-      setPendingImport({ matrixData, known, unknown })
+      setPendingImport({ matrixData: layout, known, unknown })
     },
     [devices, setM, showSnackbar]
   )
