@@ -3,16 +3,17 @@ import { Box, Dialog, DialogContent, DialogTitle, IconButton, useTheme } from '@
 import BladeIcon from '../../../../Icons/BladeIcon/BladeIcon'
 import useStore from '../../../../../store/useStore'
 import SpTexterForm from './SpTexterForm'
+import useIntegration from '../../../../../hooks/useIntegration'
 
 const SpTexter = () => {
   const theme = useTheme()
-  const integrations = useStore((state) => state.integrations)
+  const spotifyIntegration = useIntegration('spotify')
   const spAuthenticated = useStore((state) => state.spotify.spAuthenticated)
   const sendSpotifyTrack = useStore((state) => state.spotify.sendSpotifyTrack)
 
   const [open, setOpen] = useState(false)
 
-  if (!(integrations.spotify?.active && spAuthenticated)) return null
+  if (!(spotifyIntegration?.active && spAuthenticated)) return null
 
   return (
     <Box>
