@@ -4,16 +4,13 @@ import { useState, useEffect, CSSProperties } from 'react'
 import BladeIcon from '../../components/Icons/BladeIcon/BladeIcon'
 import useStore from '../../store/useStore'
 import { useWebSocket } from '../../utils/Websocket/WebSocketProvider'
-import { toPcm16Base64 } from '../../utils/webAudio'
+import { microphoneConstraints, toPcm16Base64 } from '../../utils/webAudio'
 
-const getMedia = async (clientDevice: MediaDeviceInfo | null) => {
+const getMedia = async (deviceId: string | null) => {
   try {
     const devices = await navigator.mediaDevices.enumerateDevices()
-    const audioSetting =
-      clientDevice === null || !devices.some((d) => d.deviceId === clientDevice.deviceId)
-        ? true
-        : { deviceId: { exact: clientDevice.deviceId } }
-    return await navigator.mediaDevices.getUserMedia({ audio: audioSetting, video: false })
+    const audio = microphoneConstraints(deviceId, devices)
+    return await navigator.mediaDevices.getUserMedia({ audio, video: false })
   } catch (err) {
     console.error('Error getting media stream:', err)
     return null
@@ -80,6 +77,8 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
         setWebAud(false)
         return
       }
+      // The browser tells the names of the microphones only after the permission.
+      setClientDevices(await navigator.mediaDevices.enumerateDevices())
 
       audioContext = new (window.AudioContext || (window as any).webkitAudioContext)()
       const source = audioContext.createMediaStreamSource(stream)
@@ -134,6 +133,7 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
     bit,
     send,
     setWebAud,
+    setClientDevices,
     getSchemas
   ])
 
