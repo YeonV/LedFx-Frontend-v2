@@ -40,27 +40,9 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
       label: 'WebSocket v1',
       value: 'audio_stream_data',
       description: '32-bit, JSON - Highest quality, more bandwidth'
-    },
-    {
-      label: 'UDP Stream',
-      value: 'audio_stream_data_udp',
-      description: '8-bit - Lowest latency, reduced quality'
     }
   ]
   const [webAudType, setWebAudType] = useState(webAudTypes[0].value)
-  const [webAudConfig, setWebAudConfig] = useState({
-    sampleRate: 44100,
-    bufferSize: 1024,
-    udpPort: 8000
-  })
-  const [bit, setBit] = useState(16)
-
-  // Update bit based on webAudType
-  useEffect(() => {
-    if (webAudType === 'audio_stream_data_udp') setBit(8)
-    else if (webAudType === 'audio_stream_data_v1') setBit(32)
-    else setBit(16)
-  }, [webAudType])
 
   useEffect(() => {
     if (!webAud || !isConnected) {
@@ -100,10 +82,7 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
         type: 'audio_stream_start'
       })
       send({
-        data: {
-          sampleRate: audioContext.sampleRate,
-          ...(webAudType === 'audio_stream_data_udp' ? { udpPort: webAudConfig.udpPort, bit } : {})
-        },
+        data: { sampleRate: audioContext.sampleRate },
         client: webAudName,
         id: 8000,
         type: 'audio_stream_config'
@@ -117,7 +96,7 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
             webAudType === 'audio_stream_data_v2' ? toPcm16Base64(samples) : Array.from(samples),
           client: webAudName,
           id: 8000,
-          type: webAudType === 'audio_stream_data_v2' ? webAudType : 'audio_stream_data'
+          type: webAudType
         })
       }
       source.connect(scriptNode)
@@ -145,8 +124,6 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
     clientDevice,
     webAudName,
     webAudType,
-    webAudConfig,
-    bit,
     send,
     setWebAud,
     setClientDevices,
@@ -242,55 +219,6 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
               </MenuItem>
             ))}
           </Select>
-          <TextField
-            disabled
-            id="sample-rate"
-            label="Sample Rate"
-            value={webAudConfig.sampleRate}
-            type="number"
-            onChange={(e) =>
-              setWebAudConfig({
-                ...webAudConfig,
-                sampleRate: parseInt(e.target.value, 10)
-              })
-            }
-            variant="outlined"
-          />
-          <TextField
-            disabled
-            id="buffer-size"
-            label="Buffer Size"
-            value={webAudConfig.bufferSize}
-            onChange={(e) =>
-              setWebAudConfig({
-                ...webAudConfig,
-                bufferSize: parseInt(e.target.value, 10)
-              })
-            }
-            variant="outlined"
-          />
-          {webAudType === 'audio_stream_data_udp' && (
-            <TextField
-              id="udp-port"
-              label="UDP Port"
-              value={webAudConfig.udpPort}
-              onChange={(e) =>
-                setWebAudConfig({
-                  ...webAudConfig,
-                  udpPort: parseInt(e.target.value, 10)
-                })
-              }
-              variant="outlined"
-            />
-          )}
-          <TextField
-            id="bit"
-            disabled
-            label="Bit"
-            value={bit}
-            onChange={(e) => setBit(parseInt(e.target.value, 10))}
-            variant="outlined"
-          />
           <Stack direction="row" spacing={2} justifyContent="space-between">
             <Button aria-describedby={id} variant="contained" color="primary" onClick={handleClose}>
               <Close />
