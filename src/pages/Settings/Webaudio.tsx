@@ -71,25 +71,37 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
     let stream: MediaStream | null = null
     let scriptNode: ScriptProcessorNode | null = null
 
+    let stopped = false
+
     const startStreaming = async () => {
-      stream = await getMedia(clientDevice)
-      if (!stream) {
+      const microphone = await getMedia(clientDevice)
+      if (stopped) {
+        // Stopped or changed while the browser asked for permission.
+        microphone?.getTracks().forEach((track) => track.stop())
+        return
+      }
+      if (!microphone) {
         setWebAud(false)
         return
       }
+      stream = microphone
       // The browser tells the names of the microphones only after the permission.
       setClientDevices(await navigator.mediaDevices.enumerateDevices())
+      if (stopped) return
 
       audioContext = new (window.AudioContext || (window as any).webkitAudioContext)()
       const source = audioContext.createMediaStreamSource(stream)
       scriptNode = audioContext.createScriptProcessor(1024, 1, 1)
 
-      source.connect(scriptNode)
-      scriptNode.connect(audioContext.destination)
-
+      send({
+        data: {},
+        client: webAudName,
+        id: 8499,
+        type: 'audio_stream_start'
+      })
       send({
         data: {
-          sampleRate: scriptNode.context.sampleRate,
+          sampleRate: audioContext.sampleRate,
           ...(webAudType === 'audio_stream_data_udp' ? { udpPort: webAudConfig.udpPort, bit } : {})
         },
         client: webAudName,
@@ -98,6 +110,7 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
       })
 
       scriptNode.onaudioprocess = (e) => {
+        if (stopped) return
         const samples = e.inputBuffer.getChannelData(0)
         send({
           data:
@@ -107,11 +120,14 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
           type: webAudType === 'audio_stream_data_v2' ? webAudType : 'audio_stream_data'
         })
       }
+      source.connect(scriptNode)
+      scriptNode.connect(audioContext.destination)
     }
 
     startStreaming()
 
     return () => {
+      stopped = true
       send({
         client: webAudName,
         id: 8200,
@@ -146,19 +162,7 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
   const open = Boolean(anchorEl)
   const id = open ? 'simple-popover' : undefined
 
-  const handleStartClick = async () => {
-    try {
-      const devices = await navigator.mediaDevices.enumerateDevices()
-      setClientDevices(devices)
-    } catch (err) {
-      console.log(`${(err as Error).name}: ${(err as Error).message}`)
-    }
-    send({
-      data: {},
-      client: webAudName,
-      id: 8499,
-      type: 'audio_stream_start'
-    })
+  const handleStartClick = () => {
     setAnchorEl(null)
     setWebAud(true)
   }
