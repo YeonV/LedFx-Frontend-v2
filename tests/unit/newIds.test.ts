@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   flowWithNewIds,
+  importedScenePlaylist,
+  importedVirtualOrder,
   mappingWithNewIds,
   stateWithNewIds,
   virtualOrderWithNewIds
@@ -135,4 +137,22 @@ test('the nodes and lines of a flow layout', () => {
   )
   assert.equal(flow.nodes[3].data.playlistId, 'pls_1')
   assert.deepEqual(flow.edges, [{ id: 'e', source: 'sender-global', target: 'vrt_1' }])
+})
+
+test('an imported order leaves out what is gone and puts what it lacks last', () => {
+  const entry = (virtId: string, order: number) => ({ virtId, order })
+  const current = [entry('a', 0), entry('b', 1), entry('new', 2)]
+  const virtualIds = ['a', 'b', 'new']
+  assert.deepEqual(
+    importedVirtualOrder([entry('b', 0), entry('gone', 1), entry('a', 2)], current, virtualIds),
+    [entry('b', 0), entry('a', 1), entry('new', 2)]
+  )
+  assert.equal(importedVirtualOrder([entry('gone', 0)], current, virtualIds), undefined)
+})
+
+test('a scene that is gone leaves an imported playlist with its interval', () => {
+  assert.deepEqual(importedScenePlaylist(['a', 'gone', 'b'], [1, 2, 3], ['a', 'b']), {
+    scenePL: ['a', 'b'],
+    scenePLintervals: [1, 3]
+  })
 })

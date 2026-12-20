@@ -46,6 +46,7 @@ import LaunchpadSettings from './LaunchpadSettings'
 import { commandIcons } from '../../utils/commandIcons'
 import BladeIcon from '../Icons/BladeIcon/BladeIcon'
 import useIntegration from '../../hooks/useIntegration'
+import { readMidiMapping } from '../../utils/importedIds'
 
 const LaunchpadButtonMap = ({
   toggleSidebar,
@@ -128,9 +129,9 @@ const LaunchpadButtonMap = ({
   const gotMidiMapping = async (e: any) => {
     const fileReader = new FileReader()
     fileReader.readAsText(e.target.files[0], 'UTF-8')
-    fileReader.onload = (ev: any) => {
+    fileReader.onload = async (ev: any) => {
       if (ev.target.result && JSON.parse(ev.target.result).midiMapping)
-        setMidiMapping(JSON.parse(ev.target.result).midiMapping)
+        setMidiMapping(await readMidiMapping(JSON.parse(ev.target.result).midiMapping))
       handleClose()
     }
   }

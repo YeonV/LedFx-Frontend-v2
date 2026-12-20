@@ -48,6 +48,7 @@ import {
 } from '@mui/icons-material'
 import PlaylistNode from './PlaylistNode'
 import { listedIds } from '../../utils/helperNames'
+import { readFlow } from '../../utils/importedIds'
 
 const nodeTypes = {
   sender: SenderNodeOmni,
@@ -426,14 +427,15 @@ const LedFxFlow = () => {
     if (!file) return
 
     const reader = new FileReader()
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
         const text = e.target?.result
         if (typeof text !== 'string') throw new Error('File is not readable')
         const data = JSON.parse(text)
 
         if (data.flowdata && data.flowdata.nodes && data.flowdata.edges) {
-          reconcileAndSetFlow(data.flowdata.nodes, data.flowdata.edges)
+          const flow = await readFlow(data.flowdata)
+          reconcileAndSetFlow(flow.nodes, flow.edges)
         } else {
           console.error('Invalid flow data file format.')
         }

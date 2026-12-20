@@ -170,3 +170,30 @@ export const flowWithNewIds = ({ nodes, edges }: Flow, ids: NewIds): Flow => {
     }))
   }
 }
+
+/**
+ * The order of an exported file for the virtuals there are now: those that are gone are left
+ * out, and those that the file doesn't know come last. Undefined when it knows none of them.
+ */
+export const importedVirtualOrder = (
+  imported: VirtualOrder,
+  current: VirtualOrder,
+  virtualIds: string[]
+): VirtualOrder | undefined => {
+  const known = imported.filter(({ virtId }) => virtualIds.includes(virtId))
+  if (known.length === 0) return undefined
+  const rest = current.map((entry) => ({ ...entry, order: entry.order + imported.length }))
+  return inOrder([...known, ...rest], (entry) => entry.virtId)
+}
+
+/** An exported scene playlist without the scenes that don't exist here, nor their intervals. */
+export const importedScenePlaylist = (
+  scenePL: string[],
+  intervals: number[] | undefined,
+  sceneIds: string[]
+) => ({
+  scenePL: scenePL.filter((id) => sceneIds.includes(id)),
+  scenePLintervals: intervals?.filter(
+    (_, i) => i >= scenePL.length || sceneIds.includes(scenePL[i])
+  )
+})
