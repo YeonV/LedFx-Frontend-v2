@@ -4,15 +4,13 @@ import { useState, useEffect, CSSProperties } from 'react'
 import BladeIcon from '../../components/Icons/BladeIcon/BladeIcon'
 import useStore from '../../store/useStore'
 import { useWebSocket } from '../../utils/Websocket/WebSocketProvider'
+import { microphoneConstraints, toPcm16Base64 } from '../../utils/webAudio'
 
-const getMedia = async (clientDevice: MediaDeviceInfo | null) => {
+const getMedia = async (deviceId: string | null) => {
   try {
     const devices = await navigator.mediaDevices.enumerateDevices()
-    const audioSetting =
-      clientDevice === null || !devices.some((d) => d.deviceId === clientDevice.deviceId)
-        ? true
-        : { deviceId: { exact: clientDevice.deviceId } }
-    return await navigator.mediaDevices.getUserMedia({ audio: audioSetting, video: false })
+    const audio = microphoneConstraints(deviceId, devices)
+    return await navigator.mediaDevices.getUserMedia({ audio, video: false })
   } catch (err) {
     console.error('Error getting media stream:', err)
     return null
@@ -29,40 +27,22 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
     clientDevice,
     setClientDevices
   } = useStore()
-  const { send, isConnected, getSocket } = useWebSocket()
+  const { send, isConnected } = useWebSocket()
 
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
   const webAudTypes = [
     {
       label: 'WebSocket v2',
       value: 'audio_stream_data_v2',
-      description: '16-bit, binary - Best balance of quality & efficiency'
+      description: '16-bit, base64 - Best balance of quality & efficiency'
     },
     {
       label: 'WebSocket v1',
       value: 'audio_stream_data',
       description: '32-bit, JSON - Highest quality, more bandwidth'
-    },
-    {
-      label: 'UDP Stream',
-      value: 'audio_stream_data_udp',
-      description: '8-bit - Lowest latency, reduced quality'
     }
   ]
   const [webAudType, setWebAudType] = useState(webAudTypes[0].value)
-  const [webAudConfig, setWebAudConfig] = useState({
-    sampleRate: 44100,
-    bufferSize: 1024,
-    udpPort: 8000
-  })
-  const [bit, setBit] = useState(16)
-
-  // Update bit based on webAudType
-  useEffect(() => {
-    if (webAudType === 'audio_stream_data_udp') setBit(8)
-    else if (webAudType === 'audio_stream_data_v1') setBit(32)
-    else setBit(16)
-  }, [webAudType])
 
   useEffect(() => {
     if (!webAud || !isConnected) {
@@ -73,57 +53,60 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
     let stream: MediaStream | null = null
     let scriptNode: ScriptProcessorNode | null = null
 
+    let stopped = false
+
     const startStreaming = async () => {
-      stream = await getMedia(clientDevice)
-      if (!stream) {
+      const microphone = await getMedia(clientDevice)
+      if (stopped) {
+        // Stopped or changed while the browser asked for permission.
+        microphone?.getTracks().forEach((track) => track.stop())
+        return
+      }
+      if (!microphone) {
         setWebAud(false)
         return
       }
+      stream = microphone
+      // The browser tells the names of the microphones only after the permission.
+      setClientDevices(await navigator.mediaDevices.enumerateDevices())
+      if (stopped) return
 
       audioContext = new (window.AudioContext || (window as any).webkitAudioContext)()
       const source = audioContext.createMediaStreamSource(stream)
       scriptNode = audioContext.createScriptProcessor(1024, 1, 1)
 
-      source.connect(scriptNode)
-      scriptNode.connect(audioContext.destination)
-
       send({
-        data: {
-          sampleRate: scriptNode.context.sampleRate,
-          bufferSize: scriptNode.bufferSize,
-          ...(webAudType === 'audio_stream_data_udp' ? { udpPort: webAudConfig.udpPort, bit } : {})
-        },
+        data: {},
+        client: webAudName,
+        id: 8499,
+        type: 'audio_stream_start'
+      })
+      send({
+        data: { sampleRate: audioContext.sampleRate },
         client: webAudName,
         id: 8000,
         type: 'audio_stream_config'
       })
 
-      const rawSocket = getSocket()
       scriptNode.onaudioprocess = (e) => {
-        if (!rawSocket) return
-
-        if (webAudType === 'audio_stream_data_v2') {
-          const floatData = e.inputBuffer.getChannelData(0)
-          const int16Array = new Int16Array(floatData.length)
-          for (let j = 0; j < floatData.length; j++) {
-            int16Array[j] = floatData[j] * 32767
-          }
-          // The Sockette `send` method can handle ArrayBuffer directly.
-          rawSocket.send(int16Array.buffer)
-        } else {
-          send({
-            data: Array.from(e.inputBuffer.getChannelData(0)),
-            client: webAudName,
-            id: 8000,
-            type: 'audio_stream_data'
-          })
-        }
+        if (stopped) return
+        const samples = e.inputBuffer.getChannelData(0)
+        send({
+          data:
+            webAudType === 'audio_stream_data_v2' ? toPcm16Base64(samples) : Array.from(samples),
+          client: webAudName,
+          id: 8000,
+          type: webAudType
+        })
       }
+      source.connect(scriptNode)
+      scriptNode.connect(audioContext.destination)
     }
 
     startStreaming()
 
     return () => {
+      stopped = true
       send({
         client: webAudName,
         id: 8200,
@@ -141,11 +124,9 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
     clientDevice,
     webAudName,
     webAudType,
-    webAudConfig,
-    bit,
     send,
-    getSocket,
     setWebAud,
+    setClientDevices,
     getSchemas
   ])
 
@@ -158,19 +139,7 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
   const open = Boolean(anchorEl)
   const id = open ? 'simple-popover' : undefined
 
-  const handleStartClick = async () => {
-    try {
-      const devices = await navigator.mediaDevices.enumerateDevices()
-      setClientDevices(devices)
-    } catch (err) {
-      console.log(`${(err as Error).name}: ${(err as Error).message}`)
-    }
-    send({
-      data: {},
-      client: webAudName,
-      id: 8499,
-      type: 'audio_stream_start'
-    })
+  const handleStartClick = () => {
     setAnchorEl(null)
     setWebAud(true)
   }
@@ -250,55 +219,6 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
               </MenuItem>
             ))}
           </Select>
-          <TextField
-            disabled
-            id="sample-rate"
-            label="Sample Rate"
-            value={webAudConfig.sampleRate}
-            type="number"
-            onChange={(e) =>
-              setWebAudConfig({
-                ...webAudConfig,
-                sampleRate: parseInt(e.target.value, 10)
-              })
-            }
-            variant="outlined"
-          />
-          <TextField
-            disabled
-            id="buffer-size"
-            label="Buffer Size"
-            value={webAudConfig.bufferSize}
-            onChange={(e) =>
-              setWebAudConfig({
-                ...webAudConfig,
-                bufferSize: parseInt(e.target.value, 10)
-              })
-            }
-            variant="outlined"
-          />
-          {webAudType === 'audio_stream_data_udp' && (
-            <TextField
-              id="udp-port"
-              label="UDP Port"
-              value={webAudConfig.udpPort}
-              onChange={(e) =>
-                setWebAudConfig({
-                  ...webAudConfig,
-                  udpPort: parseInt(e.target.value, 10)
-                })
-              }
-              variant="outlined"
-            />
-          )}
-          <TextField
-            id="bit"
-            disabled
-            label="Bit"
-            value={bit}
-            onChange={(e) => setBit(parseInt(e.target.value, 10))}
-            variant="outlined"
-          />
           <Stack direction="row" spacing={2} justifyContent="space-between">
             <Button aria-describedby={id} variant="contained" color="primary" onClick={handleClose}>
               <Close />
