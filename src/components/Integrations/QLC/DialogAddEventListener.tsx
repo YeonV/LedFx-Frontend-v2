@@ -64,10 +64,7 @@ function ConfirmationDialogRaw(props: ConfirmationDialogRawProps) {
   const createQlcListener = useStore((state) => state.addQLCSongTrigger)
   const getIntegrations = useStore((state) => state.getIntegrations)
 
-  const SceneSet =
-    qlcInfo &&
-    qlcInfo?.event_types &&
-    qlcInfo?.event_types?.scene_activated?.event_filters?.scene_id
+  const scenes = useStore((state) => state.scenes)
 
   const EffectSet =
     qlcInfo && qlcInfo?.event_types && qlcInfo?.event_types.effect_set?.event_filters?.effect_name
@@ -316,19 +313,17 @@ function ConfirmationDialogRaw(props: ConfirmationDialogRawProps) {
               <em>None</em>
             </MenuItem>
             <ListSubheader color="primary">Scene Set</ListSubheader>
-            {SceneSet &&
-              SceneSet.length > 0 &&
-              SceneSet.map((val: any, idx: any) => (
-                <MenuItem
-                  key={idx}
-                  value={JSON.stringify({
-                    event_type: 'scene_activated',
-                    event_name: val
-                  })}
-                >
-                  <option>{val}</option>
-                </MenuItem>
-              ))}
+            {Object.entries(scenes).map(([id, scene]) => (
+              <MenuItem
+                key={id}
+                value={JSON.stringify({
+                  event_type: 'scene_activated',
+                  event_name: id
+                })}
+              >
+                <option>{scene.name}</option>
+              </MenuItem>
+            ))}
             <ListSubheader color="primary">Effect Set</ListSubheader>
 
             {EffectSet &&

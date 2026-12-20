@@ -28,6 +28,8 @@ export default function QLCTriggerTable() {
   const qlc = useIntegration('qlc')
   const getIntegrations = useStore((state) => state.getIntegrations)
   const getQLCWidgets = useStore((state) => state.getQLCWidgets)
+  const scenes = useStore((state) => state.scenes)
+  const getScenes = useStore((state) => state.getScenes)
   const qlcInfo = useStore((state) => state.qlc.qlcWidgets)
   const QLCTriggersList = useStore((state) => state.qlc.qlcTriggersList)
   const deleteQLCTrigger = useStore((state) => state.deleteQLCTrigger)
@@ -36,6 +38,7 @@ export default function QLCTriggerTable() {
 
   useEffect(() => {
     getQLCWidgets()
+    getScenes()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -47,32 +50,19 @@ export default function QLCTriggerTable() {
       const temp = qlc.data
       Object.keys(temp).map((key) => {
         const temp1 = temp[key]
-        const sceneId = temp1[1].scene_id
-        const triggerType = temp1[0] // Assuming temp1[0] holds the event type
-        const sceneName = temp1[1].scene_id
-        const effectName = temp1[1].effect_name
-        const triggerName = triggerType === 'scene_activated' ? sceneName : effectName
-        const enabled = temp1[2]
-        const current_data = temp1[3]
-        const arr_widgets: any = []
+        const [triggerType, eventFilter, enabled, current_data] = temp1
+        const triggerName =
+          triggerType === 'scene_activated'
+            ? (scenes[eventFilter.scene_id]?.name ?? 'Deleted scene')
+            : eventFilter.effect_name
         const arr_values: any = []
-        Object.entries(current_data)?.forEach(([k, v]) => {
-          const other_data = qlcInfo && qlcInfo?.qlc_widgets?.find((widg: any) => widg[0] === k)
-          const obj = { ID: '', Type: '', Name: '' }
-          obj.ID = k
-          obj.Type = other_data && other_data[1]
-          obj.Name = other_data && other_data[2]
-          arr_widgets.push(obj)
-          arr_values.push(v)
-        })
-
-        // Join all the objects in the array as strings and put them together as one string.
-        const qlc_string = arr_widgets
-          .map(
-            (widget: any) =>
-              // Hmmm want new line per object but couldnt figure it out.
-              `ID: ${widget.ID}, Type: ${widget.Type}, Name: ${widget.Name}`
-          )
+        // Hmmm want new line per widget but couldnt figure it out.
+        const qlc_string = Object.entries(current_data)
+          .map(([id, value]) => {
+            arr_values.push(value)
+            const widget = qlcInfo?.qlc_widgets?.find((widg: any) => widg[0] === id)
+            return widget ? `ID: ${id}, Type: ${widget[1]}, Name: ${widget[2]}` : `ID: ${id}`
+          })
           .join('')
 
         const csv_values = JSON.stringify(arr_values)
@@ -82,8 +72,7 @@ export default function QLCTriggerTable() {
             id,
             triggerType,
             triggerName,
-            sceneId,
-            sceneName,
+            eventFilter,
             enabled,
             trigger: `${triggerType}: ${triggerName}`,
             qlc_string,
@@ -96,14 +85,12 @@ export default function QLCTriggerTable() {
       addToQLCTriggerList(triggersNew, 'create')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [qlc])
+  }, [qlc, qlcInfo, scenes])
 
   const deleteTriggerHandler = (paramsTemp: any) => {
-    const filterKey =
-      paramsTemp?.row?.triggerType === 'scene_activated' ? 'scene_id' : 'effect_name'
     deleteQLCTrigger({
       data: {
-        event_filter: { [filterKey]: paramsTemp?.row?.triggerName },
+        event_filter: paramsTemp?.row?.eventFilter,
         event_type: paramsTemp?.row?.triggerType
       }
     }).then(() => getIntegrations())
@@ -151,10 +138,8 @@ export default function QLCTriggerTable() {
             color="primary"
             aria-label="Enable/Disable Trigger"
             onChange={() => {
-              const filterKey =
-                params?.row?.triggerType === 'scene_activated' ? 'scene_id' : 'effect_name'
               toggleQLCTrigger({
-                event_filter: { [filterKey]: params?.row?.triggerName },
+                event_filter: params?.row?.eventFilter,
                 event_type: params?.row?.triggerType
               }).then(() => getIntegrations())
             }}
