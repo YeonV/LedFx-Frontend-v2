@@ -1,58 +1,59 @@
-import { IMCell } from './M.utils'
-
-/**
- * Mirror of the backend's `generate_id` (ledfx/utils.py).
- *
- * A device's id is derived from its name, not chosen: every non-alphanumeric
- * run collapses to a single hyphen. Matrix Studio allows `-`, `.` and `_` in
- * its own device ids, so `wled_1` there would come back as `wled-1` here -
- * which is why creating a dummy cannot always recover an unknown device.
- */
-export const generateDeviceId = (name: string) => {
-  const result = name
-    .replace(/[^a-zA-Z0-9]/g, ' ')
-    .toLowerCase()
-    .replace(/ +/g, ' ')
-    .trim()
-    .replace(/ /g, '-')
-  return result === '' ? 'default' : result
-}
+import type { Device } from '../../../../api/ledfx.types'
+import type { IDevice, IMCell } from './M.utils'
 
 export interface UnknownDevice {
+  /** The device's id in the layout. */
   deviceId: string
+  name: string
   /** Pixels needed to cover every index the layout references. */
   pixelCount: number
-  /** Whether a dummy named `deviceId` would actually get that id back. */
-  creatable: boolean
+}
+
+export interface LayoutDevices {
+  /** For each device id in the layout, the id of the LedFx device it stands for. */
+  known: Record<string, string>
+  unknown: UnknownDevice[]
 }
 
 /**
- * Finds devices an imported layout references that LedFx does not have.
+ * Finds the devices of an imported layout in LedFx: by id, or else by name, since a layout may
+ * come from another LedFx or be older than the ids of this one. A device that was made up in
+ * Matrix Studio has no name but its id.
  *
- * Saving such a layout fails wholesale: the backend validates every segment and
- * rolls the entire set back on the first unknown device id, so the import has
- * to be resolved before it reaches the editor rather than after.
+ * Saving a layout with an unknown device fails wholesale: the backend validates every segment
+ * and rolls the entire set back on the first unknown device id, so the import has to be
+ * resolved before it reaches the editor rather than after.
  */
-export const findUnknownDevices = (
+export const findLayoutDevices = (
   m: IMCell[][],
-  devices: Record<string, any>
-): UnknownDevice[] => {
+  layoutDevices: Pick<IDevice, 'deviceId' | 'name'>[],
+  devices: Record<string, Device>
+): LayoutDevices => {
+  const known: Record<string, string> = {}
   const maxPixel = new Map<string, number>()
+  const nameOf = (deviceId: string) =>
+    layoutDevices.find((device) => device.deviceId === deviceId)?.name || deviceId
 
-  for (const row of m) {
-    for (const cell of row) {
-      if (!cell?.deviceId) continue
-      // Gaps are handled separately, at save time, by ensureGapDevice.
-      if (cell.deviceId.startsWith('gap-')) continue
-      if (devices[cell.deviceId]) continue
-      const current = maxPixel.get(cell.deviceId) ?? -1
-      maxPixel.set(cell.deviceId, Math.max(current, cell.pixel ?? 0))
-    }
+  for (const { deviceId, pixel } of m.flat()) {
+    // Gaps are handled separately, at save time, by ensureGapDevice.
+    if (!deviceId || deviceId.startsWith('gap-') || known[deviceId]) continue
+    const device =
+      devices[deviceId] ??
+      Object.values(devices).find(({ config }) => config.name === nameOf(deviceId))
+    if (device) known[deviceId] = device.id
+    else maxPixel.set(deviceId, Math.max(maxPixel.get(deviceId) ?? 0, pixel ?? 0))
   }
 
-  return Array.from(maxPixel, ([deviceId, highest]) => ({
+  const unknown = Array.from(maxPixel, ([deviceId, highest]) => ({
     deviceId,
-    pixelCount: highest + 1,
-    creatable: generateDeviceId(deviceId) === deviceId
-  })).sort((a, b) => a.deviceId.localeCompare(b.deviceId))
+    name: nameOf(deviceId),
+    pixelCount: highest + 1
+  }))
+  return { known, unknown: unknown.sort((a, b) => a.name.localeCompare(b.name)) }
 }
+
+/** The layout with the ids that LedFx gave its devices. */
+export const withDeviceIds = (m: IMCell[][], ids: Record<string, string>): IMCell[][] =>
+  m.map((row) =>
+    row.map((cell) => (ids[cell.deviceId] ? { ...cell, deviceId: ids[cell.deviceId] } : cell))
+  )

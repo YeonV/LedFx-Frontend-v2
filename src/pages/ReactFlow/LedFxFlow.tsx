@@ -47,6 +47,7 @@ import {
   ChevronRight
 } from '@mui/icons-material'
 import PlaylistNode from './PlaylistNode'
+import { listedIds } from '../../utils/helperNames'
 
 const nodeTypes = {
   sender: SenderNodeOmni,
@@ -145,14 +146,7 @@ const LedFxFlow = () => {
       const COLUMNS = 3
 
       const filteredVirtuals = virtuals
-        ? Object.keys(virtuals)
-            .filter((v) =>
-              showComplex
-                ? v
-                : !(v.endsWith('-mask') || v.endsWith('-foreground') || v.endsWith('-background'))
-            )
-            .filter((v) => (showGaps ? v : !v.startsWith('gap-')))
-            .map((v) => virtuals[v])
+        ? listedIds(virtuals, { showComplex, showGaps }).map((v) => virtuals[v])
         : []
 
       if (loadedNodes && loadedNodes.length > 0) {
@@ -294,15 +288,7 @@ const LedFxFlow = () => {
 
   useEffect(() => {
     if (graphs && graphsMulti) {
-      setPixelGraphs(
-        Object.keys(virtuals)
-          .filter((v) =>
-            showComplex
-              ? v
-              : !(v.endsWith('-mask') || v.endsWith('-foreground') || v.endsWith('-background'))
-          )
-          .filter((v) => (showGaps ? v : !v.startsWith('gap-')))
-      )
+      setPixelGraphs(listedIds(virtuals, { showComplex, showGaps }))
     } else {
       setPixelGraphs([])
     }

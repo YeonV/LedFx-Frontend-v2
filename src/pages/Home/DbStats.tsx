@@ -2,7 +2,7 @@ import { useTheme, Stack } from '@mui/material'
 import BladeFrame from '../../components/SchemaForm/components/BladeFrame'
 import DbRow from './DbRow'
 import useStore from '../../store/useStore'
-import { Device, Virtual } from '../../api/ledfx.types'
+import { listedIds } from '../../utils/helperNames'
 
 const DbStats = () => {
   const theme = useTheme()
@@ -11,22 +11,14 @@ const DbStats = () => {
   const virtuals = useStore((state) => state.virtuals)
   const scenes = useStore((state) => state.scenes)
 
-  const filterDevDevices = (obj: Record<string, Device | Virtual>) =>
-    Object.keys(obj).filter(
-      (key) =>
-        !key.startsWith('gap-') &&
-        !key.endsWith('-mask') &&
-        !key.endsWith('-foreground') &&
-        !key.endsWith('-background')
-    )
-  const devicesOnline = filterDevDevices(devices).filter((d) => devices[d].online)
-  const virtualsReal = filterDevDevices(virtuals).filter((d) => !virtuals[d].is_device)
+  const devicesOnline = listedIds(devices).filter((d) => devices[d].online)
+  const virtualsReal = listedIds(virtuals).filter((d) => !virtuals[d].is_device)
 
-  const pixelTotalOnline = filterDevDevices(devices)
+  const pixelTotalOnline = listedIds(devices)
     .map((d) => devices[d].online && devices[d].config.pixel_count)
     .reduce((a, b) => (a || 0) + (b || 0), 0)
 
-  const pixelTotal = filterDevDevices(devices)
+  const pixelTotal = listedIds(devices)
     .map((d) => devices[d].config.pixel_count)
     .reduce((a, b) => (a || 0) + (b || 0), 0)
 

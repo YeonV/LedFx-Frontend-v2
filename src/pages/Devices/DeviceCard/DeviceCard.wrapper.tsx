@@ -5,6 +5,8 @@ import DeviceCard from './DeviceCard'
 import { IVirtualOrder } from '../../../store/api/storeVirtuals'
 import { Button, Popover } from '@mui/material'
 import { ArrowBackIos, ArrowForwardIos } from '@mui/icons-material'
+import { blenderOf, helpersOf, isHelperName } from '../../../utils/helperNames'
+import { deviceOf } from '../../../utils/ownVirtual'
 
 const DeviceCardWrapper = ({ virtual, index }: { virtual: any; index: number }) => {
   const getVirtuals = useStore((state) => state.getVirtuals)
@@ -24,6 +26,8 @@ const DeviceCardWrapper = ({ virtual, index }: { virtual: any; index: number }) 
   const updateVirtual = useStore((state) => state.updateVirtual)
   const activateDevice = useStore((state) => state.activateDevice)
   const showMatrix = useStore((state) => state.showMatrix)
+  const device = deviceOf(virtuals[virtual], devices)
+  const isStreaming = !!device?.active_virtuals?.length
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
   const [order, setOrder] = useState<number | 'unset'>(0)
 
@@ -45,40 +49,27 @@ const DeviceCardWrapper = ({ virtual, index }: { virtual: any; index: number }) 
       virtuals[virtual] &&
       virtuals[virtual].effect &&
       Object.keys(virtuals[virtual].effect)?.length > 0) ||
-      (devices &&
-        devices[Object.keys(devices).find((d) => d === virtual) || '']?.active_virtuals!.length > 0)
+      isStreaming
   )
 
+  // Deletes a virtual with its blender helpers. Without one of its helpers a blender can't run,
+  // so deleting one deletes all three and stops the blender, but keeps its virtual.
   const handleDeleteDevice = () => {
-    const toDelete: string[] = []
-    let core = virtual
-    const isComplex =
-      virtual.endsWith('-mask') ||
-      virtual.endsWith('-foreground') ||
-      virtual.endsWith('-background')
-    if (isComplex) {
-      core = virtual.replace(/-mask|-foreground|-background/g, '')
-      if (virtuals[core].effect.type === 'blender') {
-        removeEffectfromHistory('blender', core).then(() => {
-          setTimeout(() => {
-            getVirtuals()
-            getDevices()
-          }, 500)
-        })
-      }
+    const blender = isHelperName(virtuals[virtual].config.name)
+      ? blenderOf(virtual, virtuals)
+      : undefined
+    if (blender?.effect.type === 'blender') {
+      removeEffectfromHistory('blender', blender.id).then(() => {
+        setTimeout(() => {
+          getVirtuals()
+          getDevices()
+        }, 500)
+      })
     }
-    Object.keys(virtuals).map((v) => {
-      if (
-        (!isComplex && v === core) ||
-        v === `${core}-mask` ||
-        v === `${core}-foreground` ||
-        v === `${core}-background`
-      ) {
-        toDelete.push(v)
-      }
-      return null
-    })
-    Promise.all(toDelete.map(async (v) => await deleteVirtual(virtuals[v]?.id))).then(() => {
+    const toDelete = blender
+      ? helpersOf(blender, virtuals)
+      : [virtual, ...helpersOf(virtuals[virtual], virtuals)]
+    Promise.all(toDelete.map((id) => deleteVirtual(id))).then(() => {
       getVirtuals()
     })
   }
@@ -120,9 +111,9 @@ const DeviceCardWrapper = ({ virtual, index }: { virtual: any; index: number }) 
   useEffect(() => {
     setIsActive(
       (virtual && virtuals[virtual] && Object.keys(virtuals[virtual]?.effect)?.length > 0) ||
-        devices[Object.keys(devices).find((d) => d === virtual) || '']?.active_virtuals!.length > 0
+        isStreaming
     )
-  }, [virtuals, devices, virtual])
+  }, [virtuals, isStreaming, virtual])
 
   const moveLeft = () => {
     const v = JSON.parse(JSON.stringify(virtualOrder)) as IVirtualOrder[]
@@ -183,7 +174,7 @@ const DeviceCardWrapper = ({ virtual, index }: { virtual: any; index: number }) 
           handleClick(e)
         }}
         deviceName={virtual && virtuals[virtual]?.config && virtuals[virtual]?.config.name}
-        online={devices[Object.keys(devices).find((d) => d === virtual) || '']?.online}
+        online={device?.online}
         lastEffect={
           virtuals[virtual]?.last_effect
             ? schemas.effects?.[virtuals[virtual]?.last_effect]?.name
@@ -216,12 +207,9 @@ const DeviceCardWrapper = ({ virtual, index }: { virtual: any; index: number }) 
         colorIndicator={false}
         isPlaying={virtuals[virtual]?.active}
         transitionTime={(virtuals[virtual].config.transition_time || 0) * 1000}
-        isStreaming={
-          devices[Object.keys(devices).find((d) => d === virtual) || '']?.active_virtuals!.length >
-          0
-        }
+        isStreaming={isStreaming}
         previewOnly={virtual && virtuals[virtual]?.config && virtuals[virtual]?.config.preview_only}
-        dummy={devices[Object.keys(devices).find((d) => d === virtual) || '']?.type === 'dummy'}
+        dummy={device?.type === 'dummy'}
         isEffectSet={Object.keys(virtuals[virtual]?.effect)?.length > 0}
         additionalStyle={{
           order
