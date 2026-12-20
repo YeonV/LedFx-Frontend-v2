@@ -96,10 +96,9 @@ export default function SpotifyTriggerTable() {
     let id = 1
     if (spotifyIntegration?.data) {
       const temp = spotifyIntegration.data
-      Object.keys(temp).map((key) => {
-        const temp1 = temp[key]
+      Object.keys(temp).map((sceneId) => {
+        const temp1 = temp[sceneId]
         const sceneName = temp1?.name
-        const sceneId = temp1?.name
         Object.keys(temp1).map((key1) => {
           if (temp1[key1]?.constructor === Array) {
             triggersNew.push({
@@ -124,19 +123,10 @@ export default function SpotifyTriggerTable() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spotifyIntegration])
 
-  const updateSpTrigger = (rowData: any, val: any) => {
-    let sceneKey
-    if (scenes) {
-      Object.keys(scenes)?.map((key: any) => {
-        if (scenes[key]?.name === val) {
-          sceneKey = key
-        }
-        return null
-      })
-    }
-    addToSpTriggerList({ ...rowData, sceneId: val }, 'update')
+  const updateSpTrigger = (rowData: any, sceneId: string) => {
+    addToSpTriggerList({ ...rowData, sceneId, sceneName: scenes[sceneId]?.name }, 'update')
     const data = {
-      scene_id: sceneKey,
+      scene_id: sceneId,
       song_id: rowData?.songId,
       song_name: rowData?.songName,
       song_position: rowData?.position_ms
@@ -198,8 +188,8 @@ export default function SpotifyTriggerTable() {
             >
               {/* <MenuItem value="sceneId" /> */}
               {Object.keys(scenes).map((s: any, i: number) => (
-                <MenuItem key={i} value={scenes[s]?.name || s}>
-                  {scenes[s]?.name || s}
+                <MenuItem key={i} value={s}>
+                  {scenes[s]?.name}
                 </MenuItem>
               ))}
             </Select>
