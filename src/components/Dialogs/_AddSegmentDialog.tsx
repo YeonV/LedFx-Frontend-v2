@@ -12,6 +12,7 @@ import {
 import AddCircleIcon from '@mui/icons-material/AddCircle'
 import useStore from '../../store/useStore'
 import BladeFrame from '../SchemaForm/components/BladeFrame'
+import { deviceLabel } from '../../utils/ownVirtual'
 
 const PREFIX = '_AddSegmentDialog'
 
@@ -87,8 +88,7 @@ function ConfirmationDialogRaw(props: ConfirmationDialogRawProps) {
           <Select value={value} style={{ width: '100%' }} onChange={handleChange}>
             {deviceKeys.map((device) => (
               <MenuItem value={props.deviceList[device].id} key={props.deviceList[device].id}>
-                {virtuals[props.deviceList[device].id]?.config?.name ||
-                  props.deviceList[device]?.config?.name}
+                {deviceLabel(device, props.deviceList, virtuals)}
               </MenuItem>
             ))}
           </Select>

@@ -6,6 +6,7 @@ import PopoverSure from '../../../components/Popover/Popover'
 import PixelSlider from './PixelSlider'
 import useStore from '../../../store/useStore'
 import useSegmentStyles from './Segment.styles'
+import { deviceLabel } from '../../../utils/ownVirtual'
 
 const Segment = ({ s, i, virtual, segments, calib }: any) => {
   const devices = useStore((state) => state.devices)
@@ -19,8 +20,7 @@ const Segment = ({ s, i, virtual, segments, calib }: any) => {
 
   const title = useMemo(() => {
     if (!devices || !virtuals) return ''
-    const deviceKey = Object.keys(devices).find((d) => d === s[0])
-    return deviceKey ? virtuals[deviceKey]?.config?.name : ''
+    return deviceLabel(s[0], devices, virtuals) ?? ''
   }, [devices, virtuals, s])
 
   const classes = useSegmentStyles()
