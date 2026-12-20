@@ -95,7 +95,7 @@ const MActionBar = ({
     const studioColors = assignStudioColors(eligible.map(([id]) => id))
 
     return {
-      name: virtual.id,
+      name: virtual.config.name,
       matrixData: m,
       deviceList: eligible.map(([id, device]) => {
         const virtualId = deviceIdToVirtualIdMap.get(id)
@@ -104,13 +104,13 @@ const MActionBar = ({
         return {
           deviceId: id,
           count: device.config.pixel_count!,
-          name: device.config.name || id,
+          name: device.config.name,
           order,
           colors: studioColors.get(id)
         }
       })
     }
-  }, [virtual.id, m, devices, virtualOrder, virtuals])
+  }, [virtual.config.name, m, devices, virtualOrder, virtuals])
 
   // const isValidMatrixLayout = (data: any): boolean => {
   //   return Array.isArray(data.matrixData)
@@ -402,7 +402,7 @@ const MActionBar = ({
                   const url = URL.createObjectURL(blob)
                   const a = document.createElement('a')
                   a.href = url
-                  a.download = `${virtual.id}.json`
+                  a.download = `${virtual.config.name}.json`
                   document.body.appendChild(a)
                   a.click()
                   document.body.removeChild(a)
