@@ -12,11 +12,12 @@ import EffectsComplex from './EffectsComplex'
 import PresetsComplex from './PresetsComplex'
 import { blenderParts } from '../../utils/helperNames'
 import useBlender from './useBlender'
+import NotFound from './NotFound'
+import useIsMissing from '../../hooks/useIsMissing'
 import VirtualDiag from '../../components/Debug/VirtualDiag'
 
 const Device = () => {
   const { virtId } = useParams()
-  const getVirtual = useStore((state) => state.getVirtual)
   const getPresets = useStore((state) => state.getPresets)
   const getSchemas = useStore((state) => state.getSchemas)
   const setPixelGraphs = useStore((state) => state.setPixelGraphs)
@@ -48,11 +49,11 @@ const Device = () => {
     schemas?.effects?.[effectType as string]?.uses_melbank_range !== false
 
   const layers = useBlender(virtual)
+  const isMissing = useIsMissing(virtId)
 
   // Initial data load on mount
   useEffect(() => {
     if (fPixels < 256) setSystemSetting('visualisation_maxlen', 256)
-    if (virtId) getVirtual(virtId)
     getSchemas()
   }, [virtId])
 
@@ -74,6 +75,8 @@ const Device = () => {
     virtuals[virtId]?.pixel_count > 100 &&
     (virtuals[virtId]?.config.rows || 1) > 7
   )
+  if (isMissing) return <NotFound />
+
   return (
     <Grid
       container
