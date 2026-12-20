@@ -249,7 +249,10 @@ export default function BackendPlaylist({ maxWidth = 486, cards = false }: Backe
                   setEditDialogOpen(true)
                 }}
                 onDelete={() => selectedPlaylist && deletePlaylist(selectedPlaylist)}
-                onCreate={() => setCreateDialogOpen(true)}
+                onCreate={() => {
+                  setNewPlaylist({})
+                  setCreateDialogOpen(true)
+                }}
                 canEdit={!!currentPlaylistConfig?.items && currentPlaylistConfig?.items.length > 0}
               />
             )}
