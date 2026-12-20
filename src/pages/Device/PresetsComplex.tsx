@@ -22,7 +22,7 @@ const PresetsComplex = ({ blender, layers }: { blender: Virtual; layers: Blender
   const [name, setName] = useState('')
   const [anchorEl, setAnchorEl] = useState<any>(null)
   const [sceneToDelete, setSceneToDelete] = useState<string | null>(null)
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false)
 
   const virtuals = useStore((state) => state.virtuals)
   const scenes = useStore((state) => state.scenes)
@@ -33,9 +33,10 @@ const PresetsComplex = ({ blender, layers }: { blender: Virtual; layers: Blender
 
   const presets = Object.entries(scenes).filter(([, scene]) => isPresetOf(blender, scene))
   const nameExists = Object.values(scenes).some(
-    (scene) => scene.name === presetSceneName(blender, name)
+    (scene) =>
+      scene.name.trim().toLowerCase() === presetSceneName(blender, name).trim().toLowerCase()
   )
-  const canSave = name.length > 0 && !nameExists
+  const canSave = name.trim().length > 0 && !nameExists
 
   const handleAddScene = () => {
     const held = [blender.id, ...Object.values(layers)]
@@ -81,6 +82,7 @@ const PresetsComplex = ({ blender, layers }: { blender: Virtual; layers: Blender
           <Grid key={'newPartialScene'}>
             <Popover
               open={open}
+              onOpenChange={setOpen}
               variant="outlined"
               sxButton={{ pt: '2.25px !important', pb: '2.5px' }}
               icon={<Add />}
@@ -89,8 +91,9 @@ const PresetsComplex = ({ blender, layers }: { blender: Virtual; layers: Blender
                   autoFocus
                   onKeyDown={(e: any) => {
                     if (e.key === 'Enter' && canSave) {
+                      e.preventDefault()
                       handleAddScene()
-                      setOpen(!open)
+                      setOpen(false)
                     }
                   }}
                   error={nameExists}
