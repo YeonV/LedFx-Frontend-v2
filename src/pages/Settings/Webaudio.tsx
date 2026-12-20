@@ -4,6 +4,7 @@ import { useState, useEffect, CSSProperties } from 'react'
 import BladeIcon from '../../components/Icons/BladeIcon/BladeIcon'
 import useStore from '../../store/useStore'
 import { useWebSocket } from '../../utils/Websocket/WebSocketProvider'
+import { toPcm16Base64 } from '../../utils/webAudio'
 
 const getMedia = async (clientDevice: MediaDeviceInfo | null) => {
   try {
@@ -29,14 +30,14 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
     clientDevice,
     setClientDevices
   } = useStore()
-  const { send, isConnected, getSocket } = useWebSocket()
+  const { send, isConnected } = useWebSocket()
 
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
   const webAudTypes = [
     {
       label: 'WebSocket v2',
       value: 'audio_stream_data_v2',
-      description: '16-bit, binary - Best balance of quality & efficiency'
+      description: '16-bit, base64 - Best balance of quality & efficiency'
     },
     {
       label: 'WebSocket v1',
@@ -90,7 +91,6 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
       send({
         data: {
           sampleRate: scriptNode.context.sampleRate,
-          bufferSize: scriptNode.bufferSize,
           ...(webAudType === 'audio_stream_data_udp' ? { udpPort: webAudConfig.udpPort, bit } : {})
         },
         client: webAudName,
@@ -98,26 +98,15 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
         type: 'audio_stream_config'
       })
 
-      const rawSocket = getSocket()
       scriptNode.onaudioprocess = (e) => {
-        if (!rawSocket) return
-
-        if (webAudType === 'audio_stream_data_v2') {
-          const floatData = e.inputBuffer.getChannelData(0)
-          const int16Array = new Int16Array(floatData.length)
-          for (let j = 0; j < floatData.length; j++) {
-            int16Array[j] = floatData[j] * 32767
-          }
-          // The Sockette `send` method can handle ArrayBuffer directly.
-          rawSocket.send(int16Array.buffer)
-        } else {
-          send({
-            data: Array.from(e.inputBuffer.getChannelData(0)),
-            client: webAudName,
-            id: 8000,
-            type: 'audio_stream_data'
-          })
-        }
+        const samples = e.inputBuffer.getChannelData(0)
+        send({
+          data:
+            webAudType === 'audio_stream_data_v2' ? toPcm16Base64(samples) : Array.from(samples),
+          client: webAudName,
+          id: 8000,
+          type: webAudType === 'audio_stream_data_v2' ? webAudType : 'audio_stream_data'
+        })
       }
     }
 
@@ -144,7 +133,6 @@ const Webaudio = ({ style }: { style: CSSProperties }) => {
     webAudConfig,
     bit,
     send,
-    getSocket,
     setWebAud,
     getSchemas
   ])
