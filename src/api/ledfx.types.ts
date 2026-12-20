@@ -69,6 +69,8 @@ export interface Effect {
   config: VirtualConfig;
   id: string;
   is_device: string | boolean; 
+  /** The part of a device this virtual was made for; absent before LedFx 3 */
+  part_of?: { device_id: string; part: string } | null;
   auto_generated: boolean;
   segments: Segment[];
   pixel_count: number;
