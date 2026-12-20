@@ -157,6 +157,7 @@ const storeActions = (set: any) => ({
             state.backendFeatures = { ...state.backendFeatures, ...resp.features }
           }
           state.silenceSceneStatus = resp.silence_scene ?? null
+          state.migrationInfo = resp.migration_report ?? null
         }),
         false,
         'api/gotInfo'

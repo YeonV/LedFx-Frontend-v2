@@ -758,3 +758,38 @@ export interface Schemas {
   integrations: Record<string, IntegrationSchemaEntry>
   effects: Record<string, EffectSchemaEntry>
 }
+
+/** What /api/info says about the last change of LedFx's config format that changed ids. */
+export interface MigrationInfo {
+  file: string
+  from: number
+  to: number
+  created: string
+  acknowledged: boolean
+}
+
+type NewIdByOldId = Record<string, string>
+
+/** GET /api/migration_report */
+export interface MigrationReport extends Omit<MigrationInfo, 'file'> {
+  /** File name of the config as it was before, null when there is none */
+  backup: string | null
+  /** A device and its own virtual had the same old id, and have different new ones */
+  ids: {
+    devices: NewIdByOldId
+    virtuals: NewIdByOldId
+    scenes: NewIdByOldId
+    playlists: NewIdByOldId
+    integrations: NewIdByOldId
+    venues: NewIdByOldId
+    user_presets: Record<string, NewIdByOldId>
+  }
+  renamed: {
+    kind: 'device' | 'virtual' | 'scene' | 'user_preset' | 'playlist' | 'integration' | 'venue'
+    id: string
+    from: string
+    to: string
+  }[]
+  removed: { path: string; reason: string }[]
+  kept: { path: string; value?: string; reason: string }[]
+}
