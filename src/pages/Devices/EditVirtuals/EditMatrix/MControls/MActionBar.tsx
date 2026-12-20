@@ -23,6 +23,7 @@ import GroupControls from './GroupControls'
 import BladeIcon from '../../../../../components/Icons/BladeIcon/BladeIcon'
 import MatrixStudioButton from '../MatrixStudio'
 import { assignStudioColors } from '../studioPalette'
+import { isListed } from '../../../../../utils/helperNames'
 import { findUnknownDevices, type UnknownDevice } from '../importMatrix'
 import ImportDevicesDialog from '../ImportDevicesDialog'
 
@@ -82,10 +83,7 @@ const MActionBar = ({
     })
 
     const eligible = Object.entries(devices).filter(
-      ([id, device]) =>
-        device.config.pixel_count !== undefined &&
-        !id.startsWith('gap-') &&
-        ['mask', 'foreground', 'background'].every((suffix) => !id.endsWith(suffix))
+      ([, device]) => device.config.pixel_count !== undefined && isListed(device)
     )
 
     // Hand the studio a fixed palette family per device. It only auto-assigns

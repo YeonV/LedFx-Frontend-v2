@@ -5,6 +5,7 @@ import useStore from '../../../../../store/useStore'
 import DnDModeTabs from './DnDModeTabs'
 import { useMatrixEditorContext } from '../MatrixEditorContext'
 import MActionBar from './MActionBar'
+import { listedIds } from '../../../../../utils/helperNames'
 
 const MControls = ({ virtual, m, setM }: { virtual: any; m: any; setM: any }) => {
   const [camMapper, setCamMapper] = useState(false)
@@ -25,15 +26,7 @@ const MControls = ({ virtual, m, setM }: { virtual: any; m: any; setM: any }) =>
     }
     return () => {
       if (graphs && graphsMulti) {
-        setPixelGraphs(
-          Object.keys(virtuals)
-            .filter((v) =>
-              showComplex
-                ? v
-                : !(v.endsWith('-mask') || v.endsWith('-foreground') || v.endsWith('-background'))
-            )
-            .filter((v) => (showGaps ? v : !v.startsWith('gap-')))
-        )
+        setPixelGraphs(listedIds(virtuals, { showComplex, showGaps }))
       }
     }
   }, [

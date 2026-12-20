@@ -13,6 +13,7 @@ import AddCircleIcon from '@mui/icons-material/AddCircle'
 import useStore from '../../store/useStore'
 import BladeFrame from '../SchemaForm/components/BladeFrame'
 import { SubdirectoryArrowRight } from '@mui/icons-material'
+import { listedIds } from '../../utils/helperNames'
 
 const PREFIX = '_AddSegmentDialog'
 
@@ -63,16 +64,9 @@ function ConfirmationDialogRaw(props: ConfirmationDialogRawProps) {
     setValue(event.target.value)
   }
 
-  const virtualKeys = Object.keys(virtuals)
-    .filter((v) => {
-      if (showComplex) {
-        return v
-      } else {
-        return !(v.endsWith('-mask') || v.endsWith('-foreground') || v.endsWith('-background'))
-      }
-    })
-    .filter((v) => (showGaps ? v : !v.startsWith('gap-')))
-    .filter((v) => virtuals[v].segments.length === 1)
+  const virtualKeys = listedIds(virtuals, { showComplex, showGaps }).filter(
+    (v) => virtuals[v].segments.length === 1
+  )
 
   const segments = virtualKeys.reduce((acc: any, v) => {
     acc[virtuals[v].config.name] = virtuals[v].segments.flat()

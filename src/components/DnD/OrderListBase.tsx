@@ -9,6 +9,7 @@ import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea
 import { useTheme } from '@mui/styles'
 import { Theme } from '@mui/material'
 import useStore from '../../store/useStore'
+import { isGapName, isHelperName } from '../../utils/helperNames'
 
 export interface Order {
   virtId: string
@@ -82,10 +83,7 @@ const OrderListBase: FC<OrderListBaseProps> = ({
                       ...getItemStyle(snapshot.isDragging, provided.draggableProps.style, theme),
                       cursor: 'grab',
                       color:
-                        item.virtId.startsWith('gap-') ||
-                        item.virtId.endsWith('-mask') ||
-                        item.virtId.endsWith('-foreground') ||
-                        item.virtId.endsWith('-background')
+                        isGapName(item.name) || isHelperName(item.name)
                           ? theme.palette.text.disabled
                           : ''
                     }}
@@ -97,11 +95,8 @@ const OrderListBase: FC<OrderListBaseProps> = ({
                           filter: snapshot.isDragging ? 'invert(1)' : '',
                           mr: 2,
                           color:
-                            (!showGaps && item.virtId.startsWith('gap-')) ||
-                            (!showComplex &&
-                              (item.virtId.endsWith('-mask') ||
-                                item.virtId.endsWith('-foreground') ||
-                                item.virtId.endsWith('-background')))
+                            (!showGaps && isGapName(item.name)) ||
+                            (!showComplex && isHelperName(item.name))
                               ? theme.palette.text.disabled
                               : ''
                         }}

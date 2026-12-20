@@ -30,8 +30,8 @@ import SmartBar from '../../components/Dialogs/SmartBar'
 import MGraph from '../../components/MGraph'
 import openrgbLogo from '../../icons/png/openrgb.png'
 import fx from '../../components/Icons/FX.svg'
-import { Device, Virtual } from '../../api/ledfx.types'
 import { SiTypescript } from 'react-icons/si'
+import { listedIds } from '../../utils/helperNames'
 
 const DiscordIcon = () => (
   <SvgIcon viewBox="-12 -12 48 48">
@@ -105,24 +105,15 @@ const Dashboard = () => {
   const [lifxDiscoveryTimeout, setLifxDiscoveryTimeout] = useState(
     config.lifx_discovery_timeout || 30
   )
-  const filterDevDevices = (obj: Record<string, Device | Virtual>) =>
-    Object.keys(obj).filter(
-      (key) =>
-        !key.startsWith('gap-') &&
-        !key.endsWith('-mask') &&
-        !key.endsWith('-foreground') &&
-        !key.endsWith('-background')
-    )
-
-  const pixelTotal = filterDevDevices(devices)
+  const pixelTotal = listedIds(devices)
     .map((key) => devices[key].config.pixel_count)
     .reduce((a, b) => (a || 0) + (b || 0), 0)
 
-  const devicesOnline = filterDevDevices(devices).filter((key) => devices[key].online)
+  const devicesOnline = listedIds(devices).filter((key) => devices[key].online)
 
-  const virtualsReal = filterDevDevices(virtuals).filter((key) => !virtuals[key]?.is_device)
+  const virtualsReal = listedIds(virtuals).filter((key) => !virtuals[key]?.is_device)
 
-  const pixelTotalOnline = filterDevDevices(devices)
+  const pixelTotalOnline = listedIds(devices)
     .filter((key) => devices[key].online)
     .map((key) => devices[key].config.pixel_count)
     .reduce((a, b) => (a || 0) + (b || 0), 0)
@@ -285,7 +276,7 @@ const Dashboard = () => {
             <Chip
               size="small"
               variant="outlined"
-              label={`${devicesOnline.length} / ${filterDevDevices(devices).length} Devices`}
+              label={`${devicesOnline.length} / ${listedIds(devices).length} Devices`}
               onClick={() => navigate('/Devices')}
             />
             <Chip

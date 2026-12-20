@@ -26,6 +26,7 @@ import BladeIcon from '../../components/Icons/BladeIcon/BladeIcon'
 import PixelGraph from '../../components/PixelGraph/PixelGraph'
 import Popover from '../../components/Popover/Popover'
 import { deviceOf } from '../../utils/ownVirtual'
+import { isListed, listedIds } from '../../utils/helperNames'
 
 const DeviceActions = ({ virtId, effect }: { virtId: string; effect?: boolean }) => {
   const navigate = useNavigate()
@@ -225,15 +226,7 @@ const DbDevices = () => {
 
   useEffect(() => {
     if (graphs && graphsMulti) {
-      setPixelGraphs(
-        Object.keys(virtuals)
-          .filter((v) =>
-            showComplex
-              ? v
-              : !(v.endsWith('-mask') || v.endsWith('-foreground') || v.endsWith('-background'))
-          )
-          .filter((v) => (showGaps ? v : !v.startsWith('gap-')))
-      )
+      setPixelGraphs(listedIds(virtuals, { showComplex, showGaps }))
     }
   }, [graphs, graphsMulti, setPixelGraphs, virtuals, showComplex, showGaps])
 
@@ -386,18 +379,7 @@ const DbDevices = () => {
   ]
 
   const rows: any = Object.values(virtuals)
-    .filter((v) => {
-      const vs = Object.keys(virtuals)
-      const virt = vs
-        .filter((v) =>
-          showComplex
-            ? v
-            : !(v.endsWith('-mask') || v.endsWith('-foreground') || v.endsWith('-background'))
-        )
-        .filter((v) => (showGaps ? v : !v.startsWith('gap-')))
-        .find((key) => virtuals[key].id === v.id)
-      return virt !== undefined
-    })
+    .filter((v) => isListed(v, { showComplex, showGaps }))
     .map((v: any) => ({
       ...v,
       ...v.config
