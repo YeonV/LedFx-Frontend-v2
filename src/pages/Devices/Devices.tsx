@@ -156,8 +156,7 @@ const Devices = () => {
     return () => {
       setPixelGraphs([])
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [graphs, graphsMulti, setPixelGraphs])
+  }, [graphs, graphsMulti, setPixelGraphs, virtuals, showComplex, showGaps])
 
   const renderSection = (
     title: string,
