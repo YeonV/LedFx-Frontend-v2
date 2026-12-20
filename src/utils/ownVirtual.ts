@@ -33,3 +33,19 @@ export const deviceLabel = (
   const virtualId = ownVirtualId(deviceId, devices, virtuals)
   return (virtualId && virtuals[virtualId]?.config.name) || devices[deviceId]?.config.name
 }
+
+/** Which frames a virtual's preview shows: those sent to its device, or the virtual's own. */
+export const previewFilter = (virtId: string, virtuals: Record<string, Virtual>) => {
+  const deviceId = virtuals[virtId]?.is_device
+  return typeof deviceId === 'string' && deviceId
+    ? { vis_id: deviceId, is_device: true }
+    : { vis_id: virtId, is_device: false }
+}
+
+/** The virtual whose preview a frame belongs to: the reverse of previewFilter. */
+export const previewedVirtualId = (
+  frame: { vis_id: string; is_device: boolean },
+  devices: Record<string, Device>,
+  virtuals: Record<string, Virtual>
+): string | undefined =>
+  frame.is_device ? ownVirtualId(frame.vis_id, devices, virtuals) : frame.vis_id

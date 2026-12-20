@@ -1,7 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Device, Virtual } from '../../src/api/ledfx.types'
-import { deviceLabel, deviceOf, ownVirtualId } from '../../src/utils/ownVirtual.ts'
+import {
+  deviceLabel,
+  deviceOf,
+  ownVirtualId,
+  previewedVirtualId,
+  previewFilter
+} from '../../src/utils/ownVirtual.ts'
 
 const device = (id: string, name: string, own_virtual_id?: string | null): Device => ({
   id,
@@ -47,4 +53,13 @@ test('a device is labelled with the name of its own virtual, which a user can ch
   assert.equal(deviceLabel('strip', devices, virtuals), 'Desk')
   assert.equal(deviceLabel('bare', devices, virtuals), 'Bare')
   assert.equal(deviceLabel('gone', devices, virtuals), undefined)
+})
+
+test('a preview subscribes with the device and its frames come back to the virtual', () => {
+  for (const virtId of Object.keys(virtuals)) {
+    const frame = previewFilter(virtId, virtuals)
+    assert.equal(previewedVirtualId(frame, devices, virtuals), virtId)
+  }
+  assert.deepEqual(previewFilter('strip-1', virtuals), { vis_id: 'strip', is_device: true })
+  assert.deepEqual(previewFilter('strip', virtuals), { vis_id: 'strip', is_device: false })
 })
