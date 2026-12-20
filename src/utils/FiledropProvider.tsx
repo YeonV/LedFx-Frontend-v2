@@ -195,8 +195,8 @@ const FiledropProvider = ({ children }: { children: React.ReactNode }) => {
           }
           break
         case 'matrixLayout':
+          // the editor says whether it could take the layout
           setPendingMatrixLayout(newData.data)
-          showSnackbar('success', 'Matrix layout imported successfully')
           break
         case 'virtualOrder':
           setVirtualOrder(newData.data)
@@ -208,7 +208,9 @@ const FiledropProvider = ({ children }: { children: React.ReactNode }) => {
           showSnackbar('success', 'Scene Playlist updated')
           break
         case 'fullConfig':
-          importSystemConfig(JSON.stringify(newData.data)).then(() => {
+          importSystemConfig(JSON.stringify(newData.data)).then((resp) => {
+            // A refusal has shown LedFx's reason already.
+            if (resp?.status !== 'success') return
             showSnackbar('success', 'Configuration imported')
             setTimeout(() => {
               window.location.reload()
