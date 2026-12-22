@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { IconButton, Stack, Switch } from '@mui/material'
 import useStore from '../../../store/useStore'
 import Popover from '../../Popover/Popover'
+import useIntegration from '../../../hooks/useIntegration'
 
 const PREFIX = 'QLCTriggerTable'
 
@@ -24,7 +25,7 @@ const Root = styled('div')(({ theme }: any) => ({
 }))
 
 export default function QLCTriggerTable() {
-  const integrations = useStore((state) => state.integrations)
+  const qlc = useIntegration('qlc')
   const getIntegrations = useStore((state) => state.getIntegrations)
   const getQLCWidgets = useStore((state) => state.getQLCWidgets)
   const qlcInfo = useStore((state) => state.qlc.qlcWidgets)
@@ -42,8 +43,8 @@ export default function QLCTriggerTable() {
   useEffect(() => {
     const triggersNew: any = []
     let id = 1
-    if (integrations?.qlc?.data) {
-      const temp = integrations?.qlc?.data
+    if (qlc?.data) {
+      const temp = qlc.data
       Object.keys(temp).map((key) => {
         const temp1 = temp[key]
         const sceneId = temp1[1].scene_id
@@ -95,7 +96,7 @@ export default function QLCTriggerTable() {
       addToQLCTriggerList(triggersNew, 'create')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [integrations])
+  }, [qlc])
 
   const deleteTriggerHandler = (paramsTemp: any) => {
     const filterKey =
@@ -152,7 +153,7 @@ export default function QLCTriggerTable() {
             onChange={() => {
               const filterKey =
                 params?.row?.triggerType === 'scene_activated' ? 'scene_id' : 'effect_name'
-              toggleQLCTrigger('qlc', {
+              toggleQLCTrigger({
                 event_filter: { [filterKey]: params?.row?.triggerName },
                 event_type: params?.row?.triggerType
               }).then(() => getIntegrations())

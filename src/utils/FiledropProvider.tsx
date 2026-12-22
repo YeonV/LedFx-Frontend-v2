@@ -12,6 +12,7 @@ import {
 import { useCallback, useState } from 'react'
 import isElectron from 'is-electron'
 import useStore from '../store/useStore'
+import { readScenePlaylist, readVirtualOrder } from './importedIds'
 
 const FiledropProvider = ({ children }: { children: React.ReactNode }) => {
   const [title, setTitle] = useState('LedFx JSON detected')
@@ -21,7 +22,6 @@ const FiledropProvider = ({ children }: { children: React.ReactNode }) => {
   const [imageFile, setImageFile] = useState<File | null>(null)
   const showSnackbar = useStore((state) => state.ui.showSnackbar)
   const open = useStore((state) => state.dialogs.filedrop.open)
-  const virtualOrder = useStore((state) => state.virtualOrder)
   const setVirtualOrder = useStore((state) => state.setVirtualOrder)
   const setDialogOpenFileDrop = useStore((state) => state.setDialogOpenFileDrop)
   const setScenePL = useStore((state) => state.setScenePL)
@@ -78,7 +78,7 @@ const FiledropProvider = ({ children }: { children: React.ReactNode }) => {
       if (!file) return
 
       fileReader.readAsText(file, 'UTF-8')
-      fileReader.onload = (ev: any) => {
+      fileReader.onload = async (ev: any) => {
         try {
           const data = JSON.parse(ev.target.result)
           if (!data) {
@@ -90,13 +90,8 @@ const FiledropProvider = ({ children }: { children: React.ReactNode }) => {
             setNewData({ type: 'matrixLayout', data })
             setDialogOpenFileDrop(true)
           } else if (data.virtualOrder) {
-            const newOrder = data.virtualOrder
-            const oldVirtIds = virtualOrder.map((o: any) => o.virtId)
-            const newVirtIds = newOrder.map((o: any) => o.virtId)
-            if (
-              newOrder.length === virtualOrder.length &&
-              oldVirtIds.sort().join(',') === newVirtIds.sort().join(',')
-            ) {
+            const newOrder = await readVirtualOrder(data.virtualOrder)
+            if (newOrder) {
               setTitle('New Device Order detected')
               setNewData({ type: 'virtualOrder', data: newOrder })
               setDialogOpenFileDrop(true)
@@ -105,7 +100,7 @@ const FiledropProvider = ({ children }: { children: React.ReactNode }) => {
             }
           } else if (data.scenePL || data.scenePLintervals) {
             setTitle('New Scene Playlist detected')
-            setNewData({ type: 'scenePlaylist', data })
+            setNewData({ type: 'scenePlaylist', data: await readScenePlaylist(data) })
             setDialogOpenFileDrop(true)
           } else if (isValidFullConfig(data)) {
             setTitle('Full Configuration detected')
@@ -120,7 +115,7 @@ const FiledropProvider = ({ children }: { children: React.ReactNode }) => {
         }
       }
     },
-    [isValidFullConfig, setDialogOpenFileDrop, showSnackbar, virtualOrder]
+    [isValidFullConfig, setDialogOpenFileDrop, showSnackbar]
   )
 
   const handleDrop = useCallback(
