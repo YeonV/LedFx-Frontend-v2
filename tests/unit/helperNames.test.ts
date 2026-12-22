@@ -56,6 +56,35 @@ test('while another effect runs, helpers are found by name, also by the older on
   assert.deepEqual(helpersOf(desk, virtuals), ['a', 'b'])
 })
 
+test('helpers from before the update are found, named after the id a name gave then', () => {
+  const names = { Front: 'front', 'Desk Strip': 'desk-strip', 'Küche  (oben)': 'k-che-oben' }
+  for (const [name, oldId] of Object.entries(names)) {
+    const blender = virtual('vrt_1', name)
+    const virtuals = byId(blender, virtual('vrt_2', `${oldId}-mask`))
+    assert.deepEqual(helpersOf(blender, virtuals), ['vrt_2'], name)
+    assert.equal(blenderOf('vrt_2', virtuals), blender, name)
+  }
+})
+
+test("a helper with today's name comes before one with the old name", () => {
+  const front = virtual('vrt_1', 'Front')
+  const virtuals = byId(front, virtual('vrt_2', 'front-mask'), virtual('vrt_3', 'Front-mask'))
+  assert.equal(helperOf('mask', front, virtuals), 'vrt_3')
+})
+
+test('an old helper that may be of either of two virtuals is left alone', () => {
+  const [plain, loud] = [virtual('vrt_1', 'Party'), virtual('vrt_2', 'Party!')]
+  const virtuals = byId(plain, loud, virtual('vrt_3', 'party-mask'))
+  assert.deepEqual([...helpersOf(plain, virtuals), ...helpersOf(loud, virtuals)], [])
+})
+
+test("a virtual whose name the update numbered doesn't take another's helper", () => {
+  // Three called "Party" had the ids party, party-1 and party-2.
+  const [second, third] = [virtual('vrt_2', 'Party (2)'), virtual('vrt_3', 'Party (3)')]
+  const virtuals = byId(virtual('vrt_1', 'Party'), second, third, virtual('vrt_4', 'party-2-mask'))
+  assert.deepEqual(helpersOf(second, virtuals), [])
+})
+
 test('a blender preset is found by the blender it holds', () => {
   const desk = virtual('vrt_1', 'Desk')
   const scene = (name: string, held: string, tags = 'blender'): StoredSceneConfig => ({

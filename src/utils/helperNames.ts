@@ -34,6 +34,27 @@ export const blenderLayer = (
   return layer && virtuals[layer] ? layer : undefined
 }
 
+/** The id that LedFx up to 2.2.1 made of a name. */
+const oldIdOf = (name = '') =>
+  name
+    .replace(/[^a-zA-Z0-9]+/g, ' ')
+    .trim()
+    .toLowerCase()
+    .replaceAll(' ', '-')
+
+/**
+ * The id a virtual had before LedFx's ids became random, if its name still tells it. It
+ * doesn't when two names give the same id, or when the update numbered it: "Party (2)".
+ */
+const formerIdOf = (
+  { config: { name = '' } }: Virtual,
+  virtuals: Record<string, Virtual>
+): string | undefined => {
+  const formerId = oldIdOf(name)
+  const sharing = Object.values(virtuals).filter(({ config }) => oldIdOf(config.name) === formerId)
+  return formerId && sharing.length === 1 && !/ \(\d+\)$/.test(name) ? formerId : undefined
+}
+
 /**
  * The helper that was added for a virtual's layer. Found in the blender's settings, or by
  * name while another effect runs. Helpers used to be named after the virtual's id.
@@ -45,8 +66,10 @@ export const helperOf = (
 ): string | undefined => {
   const layer = blenderLayer(part, blender, virtuals)
   if (layer && isHelperName(virtuals[layer].config.name)) return layer
-  const names = [blender.config.name, blender.id].map((name) => `${name}-${part}`)
-  return Object.values(virtuals).find((virtual) => names.includes(virtual.config.name))?.id
+  const named = (start?: string) =>
+    Object.values(virtuals).find(({ config }) => start && config.name === `${start}-${part}`)
+  return (named(blender.config.name) ?? named(blender.id) ?? named(formerIdOf(blender, virtuals)))
+    ?.id
 }
 
 export const helpersOf = (blender: Virtual, virtuals: Record<string, Virtual>): string[] =>
