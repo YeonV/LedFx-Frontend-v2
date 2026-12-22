@@ -9,6 +9,7 @@ import {
   Typography
 } from '@mui/material'
 import useStore from '../../../store/useStore'
+import type { CreateSceneApiResponse } from '../../../api/ledfx.types'
 
 const AddSceneDialog = () => {
   const [name, setName] = useState('')
@@ -31,11 +32,12 @@ const AddSceneDialog = () => {
   }
   const handleAddScene = () => {
     if (!invalid) {
-      addScene(name).then(async () => {
+      addScene(name).then(async (resp: CreateSceneApiResponse | undefined) => {
         const newScenes = await getScenes()
-        const sceneId = newScenes && Object.keys(newScenes).find((s) => newScenes[s].name === name)
+        const sceneId = resp?.scene?.id
         setName('')
-        if (sceneId) setDialogOpenAddScene(true, true, sceneId, newScenes[sceneId])
+        if (sceneId && newScenes?.[sceneId])
+          setDialogOpenAddScene(true, true, sceneId, newScenes[sceneId])
       })
     }
   }

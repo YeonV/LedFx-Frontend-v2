@@ -23,6 +23,7 @@ import {
 import BladeIcon from '../Icons/BladeIcon/BladeIcon'
 import { download } from '../../utils/helpers'
 import useStore from '../../store/useStore'
+import { readVirtualOrder } from '../../utils/importedIds'
 
 interface OrderListDialogProps {
   mode?: 'dialog' | 'drawer'
@@ -249,18 +250,14 @@ const OrderListDialog: FC<OrderListDialogProps> = ({
   const fileChanged = async (e: any) => {
     const fileReader = new FileReader()
     fileReader.readAsText(e.target.files[0], 'UTF-8')
-    fileReader.onload = (ev: any) => {
-      const newOrder = JSON.parse(ev.target.result).virtualOrder
-      if (!newOrder) {
+    fileReader.onload = async (ev: any) => {
+      const { virtualOrder: imported } = JSON.parse(ev.target.result)
+      if (!imported) {
         showSnackbar('error', 'Invalid order file')
         return
       }
-      const oldVirtIds = virtualOrder.map((o: any) => o.virtId)
-      const newVirtIds = newOrder.map((o: any) => o.virtId)
-      if (
-        newOrder.length === virtualOrder.length &&
-        oldVirtIds.sort().join(',') === newVirtIds.sort().join(',')
-      ) {
+      const newOrder = await readVirtualOrder(imported)
+      if (newOrder) {
         setVirtualOrder(newOrder)
         setOpen(false)
         showSnackbar('success', 'Order updated')

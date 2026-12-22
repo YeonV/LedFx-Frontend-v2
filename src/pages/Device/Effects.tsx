@@ -34,6 +34,7 @@ import { FullScreen, useFullScreenHandle } from 'react-full-screen'
 import { Effect, Virtual } from '../../api/ledfx.types'
 import { useSubscription } from '../../utils/Websocket/WebSocketProvider'
 import { IVirtualEventUpdate } from '../../store/api/storeVirtuals'
+import { deviceOf } from '../../utils/ownVirtual'
 
 const EffectsCard = ({ virtId }: { virtId: string }) => {
   const [fade, setFade] = useState(false)
@@ -160,9 +161,9 @@ const EffectsCard = ({ virtId }: { virtId: string }) => {
     )
   }, [virtuals[virtId]?.effect?.type])
 
-  const actives = devices[
-    Object.keys(devices).find((d) => d === virtId) || ''
-  ]?.active_virtuals?.filter((value, index, self) => self.indexOf(value) === index)
+  const actives = deviceOf(virtuals[virtId], devices)?.active_virtuals?.filter(
+    (value, index, self) => self.indexOf(value) === index
+  )
   const streaming = actives && actives.length > 0 && actives?.some((a) => virtuals[a]?.active)
 
   const running = virtual && virtual.effect && virtual.effect.type
@@ -193,7 +194,7 @@ const EffectsCard = ({ virtId }: { virtId: string }) => {
                 : running && paused
                   ? 'Paused'
                   : streaming
-                    ? 'Streaming from ' + actives?.join(', ')
+                    ? 'Streaming from ' + actives.map((a) => virtuals[a]?.config.name).join(', ')
                     : 'Not active'}
             </Typography>
             <h1 style={{ margin: 0 }}>{virtual && virtual.config.name}</h1>

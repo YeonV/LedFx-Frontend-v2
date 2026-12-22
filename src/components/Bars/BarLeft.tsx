@@ -21,6 +21,7 @@ import logoAsset from '../../assets/logo.png'
 import BladeIcon from '../Icons/BladeIcon/BladeIcon'
 import useClickOutside from '../../utils/useClickOutside'
 import { ios } from '../../utils/helpers'
+import { listedIds } from '../../utils/helperNames'
 
 const LeftBar = () => {
   const classes = useStyles()
@@ -105,75 +106,68 @@ const LeftBar = () => {
       </Box>
       <Divider />
       <List>
-        {Object.keys(virtuals)
-          .filter((v) =>
-            showComplex
-              ? v
-              : !(v.endsWith('-mask') || v.endsWith('-foreground') || v.endsWith('-background'))
-          )
-          .filter((v) => (showGaps ? v : !v.startsWith('gap-')))
-          .map((d, i) => (
-            <Link
-              style={{ textDecoration: 'none' }}
-              key={i}
-              to={`/device/${virtuals[d].id}`}
-              onClick={() => {
-                if (smallScreen) handleDrawerClose()
-              }}
-            >
-              <ListItem
-                sx={
-                  pathname.split('/').length === 3 &&
-                  pathname.split('/')[1] === 'device' &&
-                  pathname.split('/')[2] === d
-                    ? {
+        {listedIds(virtuals, { showComplex, showGaps }).map((d, i) => (
+          <Link
+            style={{ textDecoration: 'none' }}
+            key={i}
+            to={`/device/${virtuals[d].id}`}
+            onClick={() => {
+              if (smallScreen) handleDrawerClose()
+            }}
+          >
+            <ListItem
+              sx={
+                pathname.split('/').length === 3 &&
+                pathname.split('/')[1] === 'device' &&
+                pathname.split('/')[2] === d
+                  ? {
+                      backgroundColor: theme.palette.secondary.main,
+                      boxShadow: theme.shadows[12],
+                      '&:hover,&:focus,&:visited,&': {
                         backgroundColor: theme.palette.secondary.main,
-                        boxShadow: theme.shadows[12],
-                        '&:hover,&:focus,&:visited,&': {
-                          backgroundColor: theme.palette.secondary.main,
-                          boxShadow: theme.shadows[12]
-                        },
-                        color: '#fff'
-                      }
-                    : {}
-                }
-                key={virtuals[d].config.name}
-              >
-                <ListItemIcon>
-                  <BladeIcon
-                    style={{ position: 'relative' }}
-                    colorIndicator={
-                      !(
-                        pathname.split('/').length === 3 &&
-                        pathname.split('/')[1] === 'device' &&
-                        pathname.split('/')[2] === d
-                      ) && Object.keys(virtuals[d]?.effect).length > 0
+                        boxShadow: theme.shadows[12]
+                      },
+                      color: '#fff'
                     }
-                    name={
-                      virtuals &&
-                      virtuals[d] &&
-                      virtuals[d].config &&
-                      virtuals[d].config.icon_name &&
-                      virtuals[d].config.icon_name
-                    }
-                  />
-                </ListItemIcon>
-                <ListItemText
-                  style={{
-                    color:
-                      !(
-                        pathname.split('/').length === 3 &&
-                        pathname.split('/')[1] === 'device' &&
-                        pathname.split('/')[2] === d
-                      ) && Object.keys(virtuals[d]?.effect).length > 0
-                        ? theme.palette.primary.light
-                        : theme.palette.text.primary
-                  }}
-                  primary={virtuals[d].config.name}
+                  : {}
+              }
+              key={virtuals[d].config.name}
+            >
+              <ListItemIcon>
+                <BladeIcon
+                  style={{ position: 'relative' }}
+                  colorIndicator={
+                    !(
+                      pathname.split('/').length === 3 &&
+                      pathname.split('/')[1] === 'device' &&
+                      pathname.split('/')[2] === d
+                    ) && Object.keys(virtuals[d]?.effect).length > 0
+                  }
+                  name={
+                    virtuals &&
+                    virtuals[d] &&
+                    virtuals[d].config &&
+                    virtuals[d].config.icon_name &&
+                    virtuals[d].config.icon_name
+                  }
                 />
-              </ListItem>
-            </Link>
-          ))}
+              </ListItemIcon>
+              <ListItemText
+                style={{
+                  color:
+                    !(
+                      pathname.split('/').length === 3 &&
+                      pathname.split('/')[1] === 'device' &&
+                      pathname.split('/')[2] === d
+                    ) && Object.keys(virtuals[d]?.effect).length > 0
+                      ? theme.palette.primary.light
+                      : theme.palette.text.primary
+                }}
+                primary={virtuals[d].config.name}
+              />
+            </ListItem>
+          </Link>
+        ))}
       </List>
       <Divider />
     </Drawer>

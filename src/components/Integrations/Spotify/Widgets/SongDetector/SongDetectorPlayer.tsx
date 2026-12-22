@@ -330,7 +330,7 @@ const SongDetectorPlayer = ({
                               width: '3px'
                             }
                           }}
-                          title={`${formatTime(trigger.position * 1000)} - ${trigger.sceneId ? scenes?.[trigger.sceneId]?.name || trigger.sceneId : 'No Scene'}`}
+                          title={`${formatTime(trigger.position * 1000)} - ${trigger.sceneId ? scenes?.[trigger.sceneId]?.name || 'Deleted scene' : 'No Scene'}`}
                         />
                       )
                     })}

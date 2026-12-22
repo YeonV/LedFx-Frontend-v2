@@ -16,6 +16,7 @@ import { spotifyPlaySong } from '../../../../../utils/spotifyProxies'
 import Popover from '../../../../Popover/Popover'
 import { SpStateContext, SpotifyStateContext } from '../../SpotifyProvider'
 import { getTime } from '../../../../../utils/helpers'
+import useIntegration from '../../../../../hooks/useIntegration'
 
 const PREFIX = 'SpTriggerTable'
 
@@ -69,7 +70,7 @@ const Root = styled('div')(({ theme }: any) => ({
 }))
 
 export default function SpotifyTriggerTable() {
-  const integrations = useStore((state) => state.integrations)
+  const spotifyIntegration = useIntegration('spotify')
   const scenes = useStore((state) => state.scenes)
   const getIntegrations = useStore((state) => state.getIntegrations)
   const spotifyDevice = useStore((state) => state.spotify.spotifyDevice)
@@ -93,12 +94,11 @@ export default function SpotifyTriggerTable() {
   useEffect(() => {
     const triggersNew: any = []
     let id = 1
-    if (integrations?.spotify?.data) {
-      const temp = integrations?.spotify?.data
-      Object.keys(temp).map((key) => {
-        const temp1 = temp[key]
+    if (spotifyIntegration?.data) {
+      const temp = spotifyIntegration.data
+      Object.keys(temp).map((sceneId) => {
+        const temp1 = temp[sceneId]
         const sceneName = temp1?.name
-        const sceneId = temp1?.name
         Object.keys(temp1).map((key1) => {
           if (temp1[key1]?.constructor === Array) {
             triggersNew.push({
@@ -121,21 +121,12 @@ export default function SpotifyTriggerTable() {
       addToSpTriggerList(triggersNew, 'create')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [integrations])
+  }, [spotifyIntegration])
 
-  const updateSpTrigger = (rowData: any, val: any) => {
-    let sceneKey
-    if (scenes) {
-      Object.keys(scenes)?.map((key: any) => {
-        if (scenes[key]?.name === val) {
-          sceneKey = key
-        }
-        return null
-      })
-    }
-    addToSpTriggerList({ ...rowData, sceneId: val }, 'update')
+  const updateSpTrigger = (rowData: any, sceneId: string) => {
+    addToSpTriggerList({ ...rowData, sceneId, sceneName: scenes[sceneId]?.name }, 'update')
     const data = {
-      scene_id: sceneKey,
+      scene_id: sceneId,
       song_id: rowData?.songId,
       song_name: rowData?.songName,
       song_position: rowData?.position_ms
@@ -197,8 +188,8 @@ export default function SpotifyTriggerTable() {
             >
               {/* <MenuItem value="sceneId" /> */}
               {Object.keys(scenes).map((s: any, i: number) => (
-                <MenuItem key={i} value={scenes[s]?.name || s}>
-                  {scenes[s]?.name || s}
+                <MenuItem key={i} value={s}>
+                  {scenes[s]?.name}
                 </MenuItem>
               ))}
             </Select>

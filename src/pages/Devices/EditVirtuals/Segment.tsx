@@ -6,6 +6,8 @@ import PopoverSure from '../../../components/Popover/Popover'
 import PixelSlider from './PixelSlider'
 import useStore from '../../../store/useStore'
 import useSegmentStyles from './Segment.styles'
+import { deviceLabel } from '../../../utils/ownVirtual'
+import { isGap } from './EditMatrix/processMatrix'
 
 const Segment = ({ s, i, virtual, segments, calib }: any) => {
   const devices = useStore((state) => state.devices)
@@ -17,11 +19,12 @@ const Segment = ({ s, i, virtual, segments, calib }: any) => {
   const activeSegment = useStore((state) => state.activeSegment)
   const setActiveSegment = useStore((state) => state.setActiveSegment)
 
+  const gap = isGap(s[0], devices)
   const title = useMemo(() => {
     if (!devices || !virtuals) return ''
-    const deviceKey = Object.keys(devices).find((d) => d === s[0])
-    return deviceKey ? virtuals[deviceKey]?.config?.name : ''
-  }, [devices, virtuals, s])
+    if (gap) return `Gap: ${s[2] - s[1] + 1} LEDs`
+    return deviceLabel(s[0], devices, virtuals) ?? ''
+  }, [devices, virtuals, s, gap])
 
   const classes = useSegmentStyles()
 
@@ -195,6 +198,7 @@ const Segment = ({ s, i, virtual, segments, calib }: any) => {
         <div className={classes.segmentsColActions}>
           <div>
             <Button
+              disabled={gap}
               variant={s[3] ? 'contained' : 'outlined'}
               color={s[3] ? 'primary' : 'inherit'}
               endIcon={<SwapHoriz />}

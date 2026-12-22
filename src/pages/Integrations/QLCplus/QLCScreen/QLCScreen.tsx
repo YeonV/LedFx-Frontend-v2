@@ -8,6 +8,7 @@ import QLCTriggerTable from '../../../../components/Integrations/QLC/QLCTriggerT
 // import QLCDropdownTable from '../../../../components/Integrations/QLC/QLCDropdownTable'
 import DialogAddEventListener from '../../../../components/Integrations/QLC/DialogAddEventListener'
 import useStore from '../../../../store/useStore'
+import useIntegration from '../../../../hooks/useIntegration'
 
 export default function QLCScreen({
   icon = <Settings />,
@@ -23,7 +24,7 @@ export default function QLCScreen({
 }: QLCScreenProps) {
   const classes = useEditVirtualsStyles()
   const [open, setOpen] = React.useState(false)
-  const integrations = useStore((state) => state.integrations)
+  const qlc = useIntegration('qlc')
   const platform = useStore((state) => state.platform)
 
   const handleClickOpen = () => {
@@ -92,7 +93,7 @@ export default function QLCScreen({
             </Typography>
           </Toolbar>
         </AppBar>
-        <DialogAddEventListener integration={integrations?.qlc} />
+        <DialogAddEventListener integration={qlc} />
         <div style={{ margin: '1rem' }}>
           <div style={{ marginTop: '1rem' }} />
           {/* <Button

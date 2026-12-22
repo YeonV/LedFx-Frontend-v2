@@ -30,6 +30,8 @@ const Bar = ({ handleClose, direct, maxWidth = 500, inputRef }: any) => {
     { name: 'Integrations', path: '/Integrations', is_page: true }
   ]
 
+  const sceneOptions = Object.entries(scenes).map(([id, scene]) => ({ ...scene, id }))
+
   const filterOptions = createFilterOptions({
     stringify: (option: any) => {
       if (Object.keys(option).indexOf('is_device') > -1) {
@@ -59,7 +61,7 @@ const Bar = ({ handleClose, direct, maxWidth = 500, inputRef }: any) => {
         disableCloseOnSelect={direct}
         id="smartbar-autocomplete"
         sx={{ width: '100%', maxWidth: maxWidth || 480, height: 50 }}
-        options={[...navigationPages, ...Object.values(virtuals), ...Object.values(scenes)]}
+        options={[...navigationPages, ...Object.values(virtuals), ...sceneOptions]}
         popupIcon={null}
         filterOptions={filterOptions}
         getOptionLabel={(option: any) => {
@@ -82,9 +84,7 @@ const Bar = ({ handleClose, direct, maxWidth = 500, inputRef }: any) => {
               navigate(value.path)
               if (!direct) handleClose()
             } else {
-              activateScene(
-                Object.entries(scenes).filter(([_k, v]: any) => v.name === value.name)[0][0]
-              )
+              activateScene(value.id)
               if (!direct) handleClose()
             }
           }

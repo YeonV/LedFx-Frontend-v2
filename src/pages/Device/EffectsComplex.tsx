@@ -23,8 +23,17 @@ import PixelGraph from '../../components/PixelGraph/PixelGraph'
 import EffectDropDown from '../../components/SchemaForm/components/DropDown/DropDown.wrapper'
 import { Ledfx } from '../../api/ledfx'
 import { EffectConfig, Virtual } from '../../api/ledfx.types'
+import type { BlenderPart } from '../../utils/helperNames'
 
-const EffectsComplex = ({ virtId, initMatix }: { virtId: string; initMatix?: boolean }) => {
+const EffectsComplex = ({
+  virtId,
+  part,
+  initMatix
+}: {
+  virtId: string
+  part: BlenderPart
+  initMatix?: boolean
+}) => {
   const getDevices = useStore((state) => state.getDevices)
   const getVirtuals = useStore((state) => state.getVirtuals)
   const getSchemas = useStore((state) => state.getSchemas)
@@ -182,7 +191,7 @@ const EffectsComplex = ({ virtId, initMatix }: { virtId: string; initMatix?: boo
               setEffect={setEffect}
               getVirtuals={getVirtuals}
               ommit={blenderAutomagic ? ['Blender'] : []}
-              title={`${capitalize(virtId.split('-').slice(-1)[0])} Effect`}
+              title={`${capitalize(part)} Effect`}
             />
           </Box>
           <IconButton onClick={() => setShowSettings(!showSettings)}>

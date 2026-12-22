@@ -19,7 +19,7 @@ export default function ScenesMostUsed({ scenes, activateScene, title, db }: any
     scenes[sc] && !scenes[sc].scene_tags?.split(',')?.includes('blender')
 
   const handleEvent: GridEventListener<'rowClick'> = async (params) => {
-    await activateScene(Object.keys(scenes).find((s: any) => scenes[s].name === params.row?.name))
+    await activateScene(params.row.id)
     getVirtuals()
   }
   useEffect(() => {
@@ -28,7 +28,6 @@ export default function ScenesMostUsed({ scenes, activateScene, title, db }: any
   }, [scenes, count])
 
   const columns: GridColDef[] = [
-    { field: 'id', headerName: 'ID', width: 70 },
     {
       field: 'scene_image',
       headerName: 'Image',
@@ -71,12 +70,9 @@ export default function ScenesMostUsed({ scenes, activateScene, title, db }: any
         disableColumnMenu
         disableColumnFilter
         disableRowSelectionOnClick
-        rows={Object.values(mostUsedScenes)
-          .filter((scene: any) => !sceneBlenderFilter(scene.name))
-          .map((v: any, i: number) => ({
-            id: i + 1,
-            ...v
-          }))}
+        rows={Object.keys(mostUsedScenes)
+          .filter(sceneBlenderFilter)
+          .map((id) => ({ ...mostUsedScenes[id], id }))}
         initialState={{
           // pagination: {
           //   pageSize: 100,
@@ -86,7 +82,6 @@ export default function ScenesMostUsed({ scenes, activateScene, title, db }: any
           },
           columns: {
             columnVisibilityModel: {
-              id: false,
               scene_tags: false
             }
           }
