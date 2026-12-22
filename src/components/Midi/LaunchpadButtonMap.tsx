@@ -45,6 +45,8 @@ import { IMidiDevice, Launchpad, MidiDevices } from '../../utils/MidiDevices/Mid
 import LaunchpadSettings from './LaunchpadSettings'
 import { commandIcons } from '../../utils/commandIcons'
 import BladeIcon from '../Icons/BladeIcon/BladeIcon'
+import useIntegration from '../../hooks/useIntegration'
+import { readMidiMapping } from '../../utils/importedIds'
 
 const LaunchpadButtonMap = ({
   toggleSidebar,
@@ -93,7 +95,7 @@ const LaunchpadButtonMap = ({
   const setMidiSceneInactiveType = useStore((state) => state.setMidiSceneInactiveType)
   const setMidiCommandType = useStore((state) => state.setMidiCommandType)
   const pressedButtonColor = useStore((state) => state.midiColors.pressedButtonColor)
-  const integrations = useStore((state) => state.integrations)
+  const spotifyIntegration = useIntegration('spotify')
   const currentTrack = useStore((state) => state.spotify.currentTrack)
   const spAuthenticated = useStore((state) => state.spotify.spAuthenticated)
   const sendSpotifyTrack = useStore((state) => state.spotify.sendSpotifyTrack)
@@ -127,9 +129,9 @@ const LaunchpadButtonMap = ({
   const gotMidiMapping = async (e: any) => {
     const fileReader = new FileReader()
     fileReader.readAsText(e.target.files[0], 'UTF-8')
-    fileReader.onload = (ev: any) => {
+    fileReader.onload = async (ev: any) => {
       if (ev.target.result && JSON.parse(ev.target.result).midiMapping)
-        setMidiMapping(JSON.parse(ev.target.result).midiMapping)
+        setMidiMapping(await readMidiMapping(JSON.parse(ev.target.result).midiMapping))
       handleClose()
     }
   }
@@ -344,7 +346,7 @@ const LaunchpadButtonMap = ({
           </Stack>
         </Stack>
         <Stack direction={'row'} alignItems={'center'} spacing={0}>
-          {integrations.spotify?.active && spAuthenticated && 'text' in lp.fn && (
+          {spotifyIntegration?.active && spAuthenticated && 'text' in lp.fn && (
             <Tooltip title="Automagically show artist & title on spotify song change">
               <Button onClick={() => setSendSpotifyTrack(!sendSpotifyTrack)}>
                 <BladeIcon

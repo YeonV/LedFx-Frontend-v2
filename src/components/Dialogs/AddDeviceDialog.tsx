@@ -214,7 +214,7 @@ const AddDeviceDialog = () => {
                     ...currentSchema,
                     properties: Object.fromEntries(
                       Object.entries(currentSchema.properties || {}).filter(
-                        ([p]) => p !== 'icon_name' && p !== 'name'
+                        ([p]) => p !== 'icon_name'
                       )
                     )
                   }
@@ -225,7 +225,7 @@ const AddDeviceDialog = () => {
               Object.keys(initial.config).length === 0 &&
               initial.config?.constructor === Object
                 ? model
-                : filterObject(model, (p: string, _v: any) => p !== 'icon_name' && p !== 'name')
+                : filterObject(model, (p: string, _v: any) => p !== 'icon_name')
             }
             onModelChange={handleModelChange}
             hideToggle={!deviceType}

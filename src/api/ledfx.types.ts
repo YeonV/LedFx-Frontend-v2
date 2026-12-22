@@ -69,6 +69,8 @@ export interface Effect {
   config: VirtualConfig;
   id: string;
   is_device: string | boolean; 
+  /** The part of a device this virtual was made for; absent before LedFx 3 */
+  part_of?: { device_id: string; part: string } | null;
   auto_generated: boolean;
   segments: Segment[];
   pixel_count: number;
@@ -122,6 +124,8 @@ export interface DeviceSpecific {
   online: boolean;
   virtuals: string[]; 
   active_virtuals: string[]; 
+  /** The virtual whose is_device names this device; null without one, absent before LedFx 3 */
+  own_virtual_id?: string | null;
 }
 
 /**
@@ -146,6 +150,8 @@ export interface Device {
   online: boolean;
   virtuals: string[]; 
   active_virtuals: string[]; 
+  /** The virtual whose is_device names this device; null without one, absent before LedFx 3 */
+  own_virtual_id?: string | null;
 }
 
 // Scene Configuration
@@ -751,4 +757,39 @@ export interface Schemas {
   devices: Record<string, PluginSchemaEntry>
   integrations: Record<string, IntegrationSchemaEntry>
   effects: Record<string, EffectSchemaEntry>
+}
+
+/** What /api/info says about the last change of LedFx's config format that changed ids. */
+export interface MigrationInfo {
+  file: string
+  from: number
+  to: number
+  created: string
+  acknowledged: boolean
+}
+
+type NewIdByOldId = Record<string, string>
+
+/** GET /api/migration_report */
+export interface MigrationReport extends Omit<MigrationInfo, 'file'> {
+  /** File name of the config as it was before, null when there is none */
+  backup: string | null
+  /** A device and its own virtual had the same old id, and have different new ones */
+  ids: {
+    devices: NewIdByOldId
+    virtuals: NewIdByOldId
+    scenes: NewIdByOldId
+    playlists: NewIdByOldId
+    integrations: NewIdByOldId
+    venues: NewIdByOldId
+    user_presets: Record<string, NewIdByOldId>
+  }
+  renamed: {
+    kind: 'device' | 'virtual' | 'scene' | 'user_preset' | 'playlist' | 'integration' | 'venue'
+    id: string
+    from: string
+    to: string
+  }[]
+  removed: { path: string; reason: string }[]
+  kept: { path: string; value?: string; reason: string }[]
 }

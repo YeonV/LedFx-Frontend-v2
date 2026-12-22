@@ -1,7 +1,9 @@
 import { produce } from 'immer'
 import { Ledfx } from '../../api/ledfx'
 import type { IStore } from '../useStore'
+import useStore from '../useStore'
 import { Effect, EffectConfig, Virtual } from '../../api/ledfx.types'
+import { isGap } from '../../pages/Devices/EditVirtuals/EditMatrix/processMatrix'
 
 export interface IVirtualOrder {
   virtId: string
@@ -127,11 +129,6 @@ const storeVirtuals = (set: any) => ({
           // Update last_effect to track the effect type
           if (data.effect_type) {
             virtual.last_effect = data.effect_type as any
-          }
-          // Update streaming state via devices if this is a device
-          if (virtual.is_device && state.devices[data.virtual_id]) {
-            // Streaming state is tracked in devices, not directly on virtuals
-            // The UI reads from devices[virtual]?.active_virtuals.length > 0
           }
         }
       }),
@@ -283,7 +280,10 @@ const storeVirtuals = (set: any) => ({
     start: number,
     stop: number,
     flip: boolean
-  ) => {
+  ): Promise<boolean> => {
+    // A gap has no pixels to light, and LedFx refuses to.
+    const { devices, highlightOffSegment } = useStore.getState()
+    if (isGap(device, devices)) return highlightOffSegment(virtId)
     const resp = await Ledfx(`/api/virtuals_tools/${virtId}`, 'PUT', {
       tool: 'highlight',
       device,

@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom'
 import { useSubscription } from '../../utils/Websocket/WebSocketProvider'
 import { IVirtualEventUpdate } from '../../store/api/storeVirtuals'
 import VisualizerCard from '../Settings/VisualizerCard'
+import { isListed, listedIds } from '../../utils/helperNames'
 
 const Devices = () => {
   const getDevices = useStore((state) => state.getDevices)
@@ -141,23 +142,14 @@ const Devices = () => {
 
   useEffect(() => {
     if (graphs && graphsMulti) {
-      setPixelGraphs(
-        Object.keys(virtuals)
-          .filter((v) =>
-            showComplex
-              ? v
-              : !(v.endsWith('-mask') || v.endsWith('-foreground') || v.endsWith('-background'))
-          )
-          .filter((v) => (showGaps ? v : !v.startsWith('gap-')))
-      )
+      setPixelGraphs(listedIds(virtuals, { showComplex, showGaps }))
     } else {
       setPixelGraphs([])
     }
     return () => {
       setPixelGraphs([])
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [graphs, graphsMulti, setPixelGraphs])
+  }, [graphs, graphsMulti, setPixelGraphs, virtuals, showComplex, showGaps])
 
   const renderSection = (
     title: string,
@@ -190,12 +182,7 @@ const Devices = () => {
   const filteredVirtualOrder = (virtualOrder || []).filter((o) => {
     const virtual = virtuals[o.virtId]
     if (!virtual) return false
-    const isComplex =
-      o.virtId.endsWith('-mask') ||
-      o.virtId.endsWith('-foreground') ||
-      o.virtId.endsWith('-background')
-    if (!showComplex && isComplex) return false
-    if (!showGaps && o.virtId.startsWith('gap-')) return false
+    if (!isListed(virtual, { showComplex, showGaps })) return false
     if (hiddenVirtuals.includes(o.virtId)) return false
     return true
   })

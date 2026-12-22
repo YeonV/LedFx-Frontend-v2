@@ -27,6 +27,7 @@ import SmartBar from '../Dialogs/SmartBar'
 import { useFireTvStore } from '../FireTv/useFireTvStore'
 import AssetManager from '../Dialogs/AssetManager/AssetManager'
 import MidiInputDialog from '../Midi/MidiInputDialog'
+import useIntegration from '../../hooks/useIntegration'
 
 export default function BarBottom() {
   const theme = useTheme()
@@ -37,7 +38,7 @@ export default function BarBottom() {
   const bottomBarOpen = useStore((state) => state.ui.bars && state.ui.bars?.bottomBar)
 
   const features = useStore((state) => state.features)
-  const integrations = useStore((state) => state.integrations)
+  const spotifyIntegration = useIntegration('spotify')
   const activateScene = useStore((state) => state.activateScene)
   const captivateScene = useStore((state) => state.captivateScene)
   const smartBarPadOpen = useStore((state) => state.ui.bars && state.ui.bars.smartBarPad.open)
@@ -282,7 +283,7 @@ export default function BarBottom() {
           botHeight={botHeight}
         />
       )}
-      {integrations.spotify?.active && spAuthenticated && (
+      {spotifyIntegration?.active && spAuthenticated && (
         <SpotifyFabPro
           spotifyEnabled={spotifyEnabled}
           setSpotifyEnabled={setSpotifyEnabled}

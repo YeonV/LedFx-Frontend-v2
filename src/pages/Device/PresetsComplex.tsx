@@ -13,14 +13,16 @@ import { Add } from '@mui/icons-material'
 import Popover from '../../components/Popover/Popover'
 import useStore from '../../store/useStore'
 import { useState } from 'react'
+import type { Virtual } from '../../api/ledfx.types'
+import { isPresetOf, presetLabel, presetSceneName, presetTag } from '../../utils/helperNames'
+import type { BlenderLayers } from './useBlender'
 
-const PresetsComplex = ({ virtId }: { virtId: string }) => {
+const PresetsComplex = ({ blender, layers }: { blender: Virtual; layers: BlenderLayers }) => {
   const theme = useTheme()
   const [name, setName] = useState('')
-  const [valid, setValid] = useState(true)
   const [anchorEl, setAnchorEl] = useState<any>(null)
   const [sceneToDelete, setSceneToDelete] = useState<string | null>(null)
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false)
 
   const virtuals = useStore((state) => state.virtuals)
   const scenes = useStore((state) => state.scenes)
@@ -29,17 +31,24 @@ const PresetsComplex = ({ virtId }: { virtId: string }) => {
   const activateScene = useStore((state) => state.activateScene)
   const deleteScene = useStore((state) => state.deleteScene)
 
-  const sceneBlenderFilter = (sc: string) =>
-    scenes[sc].scene_tags?.split(',')?.includes('blender') && virtId && sc.startsWith(virtId)
+  const presets = Object.entries(scenes).filter(([, scene]) => isPresetOf(blender, scene))
+  const nameExists = Object.values(scenes).some(
+    (scene) =>
+      scene.name.trim().toLowerCase() === presetSceneName(blender, name).trim().toLowerCase()
+  )
+  const canSave = name.trim().length > 0 && !nameExists
 
   const handleAddScene = () => {
-    if (!virtId || name.length === 0) return
-    addScene(`${virtId}-${name}`, 'yz:logo3', 'blender', null, null, null, {
-      [virtId]: virtuals[virtId]?.effect,
-      [`${virtId}-mask`]: virtuals[`${virtId}-mask`]?.effect,
-      [`${virtId}-foreground`]: virtuals[`${virtId}-foreground`]?.effect,
-      [`${virtId}-background`]: virtuals[`${virtId}-background`]?.effect
-    }).then(() => {
+    const held = [blender.id, ...Object.values(layers)]
+    addScene(
+      presetSceneName(blender, name),
+      'yz:logo3',
+      presetTag,
+      null,
+      null,
+      null,
+      Object.fromEntries(held.map((id) => [id, virtuals[id]?.effect]))
+    ).then(() => {
       getScenes()
     })
     setName('')
@@ -54,28 +63,26 @@ const PresetsComplex = ({ virtId }: { virtId: string }) => {
       />
       <CardContent>
         <Grid spacing={2} container>
-          {Object.keys(scenes).filter(sceneBlenderFilter).length > 0 &&
-            Object.keys(scenes)
-              .filter(sceneBlenderFilter)
-              .map((scene) => (
-                <Grid key={scene}>
-                  <Button
-                    onContextMenu={(e) => {
-                      e.preventDefault()
-                      setSceneToDelete(scene)
-                      setAnchorEl(e.currentTarget || e.target)
-                    }}
-                    onClick={() => {
-                      activateScene(scene?.toLowerCase().replaceAll(' ', '-'))
-                    }}
-                  >
-                    {scene.replace(virtId + '-', '')}
-                  </Button>
-                </Grid>
-              ))}
+          {presets.map(([id, scene]) => (
+            <Grid key={id}>
+              <Button
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  setSceneToDelete(id)
+                  setAnchorEl(e.currentTarget || e.target)
+                }}
+                onClick={() => {
+                  activateScene(id)
+                }}
+              >
+                {presetLabel(blender, scene)}
+              </Button>
+            </Grid>
+          ))}
           <Grid key={'newPartialScene'}>
             <Popover
               open={open}
+              onOpenChange={setOpen}
               variant="outlined"
               sxButton={{ pt: '2.25px !important', pb: '2.5px' }}
               icon={<Add />}
@@ -83,54 +90,19 @@ const PresetsComplex = ({ virtId }: { virtId: string }) => {
                 <TextField
                   autoFocus
                   onKeyDown={(e: any) => {
-                    // console.log(name)
-                    if (
-                      e.key === 'Enter' &&
-                      !(
-                        name.length === 0 ||
-                        (scenes &&
-                          (Object.keys(scenes).indexOf(`${virtId}-${name}`) > -1 ||
-                            Object.values(scenes).filter((p: any) => p.name === `${virtId}-${name}`)
-                              .length > 0)) ||
-                        !valid
-                      )
-                    ) {
+                    if (e.key === 'Enter' && canSave) {
+                      e.preventDefault()
                       handleAddScene()
-                      setOpen(!open)
+                      setOpen(false)
                     }
                   }}
-                  error={
-                    scenes &&
-                    (Object.keys(scenes).indexOf(`${virtId}-${name}`) > -1 ||
-                      Object.values(scenes).filter((p: any) => p.name === `${virtId}-${name}`)
-                        .length > 0)
-                  }
+                  error={nameExists}
                   size="small"
                   id="presetNameInput"
-                  label={
-                    scenes &&
-                    (Object.keys(scenes).indexOf(`${virtId}-${name}`) > -1 ||
-                      Object.values(scenes).filter((p: any) => p.name === `${virtId}-${name}`)
-                        .length > 0)
-                      ? 'Partial Scene Already Exists'
-                      : 'Add Partial Scene'
-                  }
+                  label={nameExists ? 'Partial Scene Already Exists' : 'Add Partial Scene'}
                   style={{ marginRight: '1rem', flex: 1 }}
                   value={name}
-                  onChange={(e) => {
-                    setName(e.target.value)
-                    if (
-                      scenes &&
-                      (Object.keys(scenes).indexOf(e.target.value) > -1 ||
-                        Object.values(scenes).filter(
-                          (p: any) => p.name.replace(`${virtId}-`, '') === e.target.value
-                        ).length > 0)
-                    ) {
-                      setValid(false)
-                    } else {
-                      setValid(true)
-                    }
-                  }}
+                  onChange={(e) => setName(e.target.value)}
                 />
               }
               footer={
@@ -140,14 +112,7 @@ const PresetsComplex = ({ virtId }: { virtId: string }) => {
                   </Typography>
                 </div>
               }
-              confirmDisabled={
-                name.length === 0 ||
-                (scenes &&
-                  (Object.keys(scenes).indexOf(name) > -1 ||
-                    Object.values(scenes).filter((p: any) => p.name === `${virtId}-${name}`)
-                      .length > 0)) ||
-                !valid
-              }
+              confirmDisabled={!canSave}
               onConfirm={handleAddScene}
               size="medium"
             />

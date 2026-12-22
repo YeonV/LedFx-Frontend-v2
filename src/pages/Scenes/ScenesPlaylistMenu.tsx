@@ -5,6 +5,7 @@ import Popover from '../../components/Popover/Popover'
 import useStore from '../../store/useStore'
 import BladeIcon from '../../components/Icons/BladeIcon/BladeIcon'
 import { download } from '../../utils/helpers'
+import { readScenePlaylist } from '../../utils/importedIds'
 
 const ScenesPlaylistMenu = () => {
   const scenePL = useStore((state) => state.scenePL)
@@ -25,11 +26,10 @@ const ScenesPlaylistMenu = () => {
   const fileChanged = async (e: any) => {
     const fileReader = new FileReader()
     fileReader.readAsText(e.target.files[0], 'UTF-8')
-    fileReader.onload = (ev: any) => {
-      if (ev.target.result && JSON.parse(ev.target.result).scenePL)
-        setScenePL(JSON.parse(ev.target.result).scenePL)
-      if (ev.target.result && JSON.parse(ev.target.result).scenePLintervals)
-        setScenePLintervals(JSON.parse(ev.target.result).scenePLintervals)
+    fileReader.onload = async (ev: any) => {
+      const playlist = await readScenePlaylist(JSON.parse(ev.target.result))
+      if (playlist.scenePL) setScenePL(playlist.scenePL)
+      if (playlist.scenePLintervals) setScenePLintervals(playlist.scenePLintervals)
     }
   }
 

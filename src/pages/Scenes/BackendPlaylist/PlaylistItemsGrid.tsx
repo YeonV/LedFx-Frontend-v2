@@ -87,7 +87,7 @@ export default function PlaylistItemsGrid({
                 fontWeight: isActive ? 'bold' : 'normal'
               }}
             >
-              {sceneData?.name || params.row.scene_id}
+              {sceneData?.name || 'Deleted scene'}
             </Typography>
           </Box>
         )
@@ -250,7 +250,7 @@ export default function PlaylistItemsGrid({
           {playlistRuntimeState && playlistRuntimeState.scene_id && (
             <Stack direction="row" spacing={2} alignItems="center">
               <Typography variant="caption" color="primary">
-                Playing: {playlistRuntimeState.scene_id}
+                Playing: {scenes[playlistRuntimeState.scene_id]?.name || 'Deleted scene'}
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 Progress: {currentProgress}%

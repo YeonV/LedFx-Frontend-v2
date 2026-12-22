@@ -101,6 +101,9 @@ const useProtocolHandler = () => {
             }
           } else {
             const virtual = Object.keys(virtuals).find((virt) => virtuals[virt].id === device)
+            if (!virtual) {
+              showSnackbar('warning', 'This link is for a virtual that does not exist')
+            }
             if (virtual && songTitle.length > 3) {
               setEffect(
                 device,
