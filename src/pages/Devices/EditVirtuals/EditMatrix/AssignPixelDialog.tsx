@@ -7,6 +7,7 @@ import MSlider from './MSlider'
 import useStore from '../../../../store/useStore'
 import { useMatrixEditorContext } from './MatrixEditorContext'
 import { useAssignPixelDialog } from './useAssignPixelDialog'
+import { listedIds } from '../../../../utils/helperNames'
 
 // Define the type for the props, which is the return type of our hook
 type AssignPixelDialogApi = ReturnType<typeof useAssignPixelDialog>
@@ -59,22 +60,11 @@ const AssignPixelDialog = ({ dialogApi }: AssignPixelDialogProps) => {
             fullWidth
           >
             {devices &&
-              Object.keys(devices)
-                .filter((v) =>
-                  showComplex
-                    ? v
-                    : !(
-                        v.endsWith('-mask') ||
-                        v.endsWith('-foreground') ||
-                        v.endsWith('-background')
-                      )
-                )
-                .filter((v) => (showGaps ? v : !v.startsWith('gap-')))
-                .map((d: any) => (
-                  <MenuItem value={devices[d].id} key={devices[d].id}>
-                    {devices[d].config.name}
-                  </MenuItem>
-                ))}
+              listedIds(devices, { showComplex, showGaps }).map((d: any) => (
+                <MenuItem value={devices[d].id} key={devices[d].id}>
+                  {devices[d].config.name}
+                </MenuItem>
+              ))}
           </Select>
         </BladeFrame>
         {currentDevice && (

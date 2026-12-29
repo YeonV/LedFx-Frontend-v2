@@ -3,17 +3,9 @@ import axios, { AxiosError } from 'axios' // Import AxiosError for better typing
 import qs from 'qs'
 import { log } from './helpers'
 import useStore from '../store/useStore'
-import {
-  getBaseURL,
-  SPOTIFY_CLIENT_ID,
-  SPOTIFY_REDIRECT_URI,
-  SPOTIFY_SCOPES
-} from './spotifyConstants'
+import { SPOTIFY_CLIENT_ID, SPOTIFY_REDIRECT_URI, SPOTIFY_SCOPES } from './spotifyConstants'
 
 // --- Constants ---
-
-const baseURL = getBaseURL()
-const storedURL = window.localStorage.getItem('ledfx-host')
 
 const SPOTIFY_ACCOUNTS_URL = 'https://accounts.spotify.com'
 const SPOTIFY_API_URL = 'https://api.spotify.com/v1'
@@ -648,24 +640,6 @@ export async function getPlaylistB(id: string, token: string): Promise<any | str
   if (!token) return 'Error: Missing token argument'
   // Note: Returns PlaylistObject, define types if needed
   return makeSpotifyApiRequest<any>('get', `/playlists/${id}`, { token })
-}
-
-// --- Local Backend API Calls ---
-
-export async function addTrigger(trigger: any): Promise<SpotifySuccessOrError> {
-  // ... (Implementation remains the same) ...
-  const backendUrl = storedURL || baseURL
-  try {
-    const res = await axios.post(`${backendUrl}/api/integrations/spotify/spotify`, trigger)
-    if (res.status === 200 || res.status === 201) {
-      return 'Success'
-    } else {
-      return `Error: Backend responded with status ${res.status}`
-    }
-  } catch (error: any) {
-    console.error('Error calling local backend addTrigger:', error.response?.data || error.message)
-    return `Error communicating with backend: ${error.message}`
-  }
 }
 
 // --- Utility Functions ---

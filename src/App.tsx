@@ -7,6 +7,7 @@ import { ThemeProvider as ThemeProviderNew } from '@mui/styles'
 import { HOME_ASSISTANT_MESSAGE, initFrontendConfig, WELCOME_MESSAGE } from './utils/helpers'
 import { useSongDetectorVirtualsAutoApply } from './hooks/useSongDetectorVirtualsAutoApply'
 import useAppSubscriptions from './hooks/useAppSubscriptions'
+import useMigrationReport from './hooks/useMigrationReport'
 import useWindowDimensions from './utils/useWindowDimension'
 import useProtocolHandler from './hooks/useProtocolHandler'
 import FiledropProvider from './utils/FiledropProvider'
@@ -82,5 +83,6 @@ export default function App() {
 
 const HookLoader = () => {
   useAppSubscriptions()
+  useMigrationReport()
   return null
 }

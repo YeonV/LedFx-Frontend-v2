@@ -60,9 +60,7 @@ const IntegrationCard = ({ integration }: any) => {
           <Avatar aria-label="recipe" sx={{ width: 56, height: 56, color: '#fff' }}>
             <BladeIcon
               name={
-                integrations[integration].config.name.startsWith('Home')
-                  ? 'homeAssistant'
-                  : 'mdi:spotify'
+                integrations[integration].type === 'mqtt_hass' ? 'homeAssistant' : 'mdi:spotify'
               }
               style={{ fontSize: 48 }}
             />

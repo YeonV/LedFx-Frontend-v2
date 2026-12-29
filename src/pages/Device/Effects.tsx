@@ -194,7 +194,7 @@ const EffectsCard = ({ virtId }: { virtId: string }) => {
                 : running && paused
                   ? 'Paused'
                   : streaming
-                    ? 'Streaming from ' + actives?.join(', ')
+                    ? 'Streaming from ' + actives.map((a) => virtuals[a]?.config.name).join(', ')
                     : 'Not active'}
             </Typography>
             <h1 style={{ margin: 0 }}>{virtual && virtual.config.name}</h1>

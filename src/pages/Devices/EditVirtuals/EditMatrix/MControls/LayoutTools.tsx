@@ -18,6 +18,7 @@ import { useMatrixEditorContext } from '../MatrixEditorContext'
 
 const LayoutTools = ({ virtual }: { virtual: any }) => {
   const getVirtuals = useStore((state) => state.getVirtuals)
+  const devices = useStore((state) => state.devices)
   const getDevices = useStore((state) => state.getDevices)
   const { rowN, colN, m, setM, showPixelGraph, setPixelGroups, setShowPixelGraph } =
     useMatrixEditorContext()
@@ -77,7 +78,7 @@ const LayoutTools = ({ virtual }: { virtual: any }) => {
         <Tooltip title={'Reset'}>
           <Button
             onClick={() => {
-              setM(reverseProcessArray(virtual.segments, colN))
+              setM(reverseProcessArray(virtual.segments, devices, colN))
             }}
           >
             <Loop />
@@ -99,7 +100,7 @@ const LayoutTools = ({ virtual }: { virtual: any }) => {
           <Button
             onClick={() => {
               Ledfx(`/api/virtuals/${virtual.id}`, 'POST', {
-                segments: processArray(m.flat(), virtual.id)
+                segments: processArray(m.flat())
               }).then(() => {
                 getVirtuals()
                 getDevices()
@@ -108,7 +109,7 @@ const LayoutTools = ({ virtual }: { virtual: any }) => {
             onContextMenu={(e) => {
               e.preventDefault()
               Ledfx(`/api/virtuals/${virtual.id}`, 'POST', {
-                segments: processArray(m.flat(), virtual.id),
+                segments: processArray(m.flat()),
                 matrix: m
               })
             }}

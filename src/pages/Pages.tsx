@@ -23,6 +23,7 @@ import OneEffect from '../components/Gamepad/OneEffect'
 import BottomBar from '../components/Bars/BarBottom'
 import SmartBar from '../components/Dialogs/SmartBar'
 import ConfigBanner from '../components/ConfigBanner'
+import MigrationBanner from '../components/MigrationBanner'
 import useStore from '../store/useStore'
 import Devices from './Devices/Devices'
 import LeftBar from '../components/Bars/BarLeft'
@@ -54,6 +55,7 @@ const Routings = () => {
       {!display && <LeftBar />}
       <MainContentWrapper isDisplayMode={display}>
         {!display && <ConfigBanner />}
+        {!display && <MigrationBanner />}
         <Routes>
           {locked && isElect ? (
             <Route path="*" element={<Lock />} />

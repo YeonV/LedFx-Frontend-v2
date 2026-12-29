@@ -4,6 +4,7 @@ import type { Device, Virtual } from '../../src/api/ledfx.types'
 import {
   deviceLabel,
   deviceOf,
+  isOnLaunchpad,
   ownVirtualId,
   previewedVirtualId,
   previewFilter
@@ -62,4 +63,12 @@ test('a preview subscribes with the device and its frames come back to the virtu
   }
   assert.deepEqual(previewFilter('strip-1', virtuals), { vis_id: 'strip', is_device: true })
   assert.deepEqual(previewFilter('strip', virtuals), { vis_id: 'strip', is_device: false })
+})
+
+test('a Launchpad and its parts are found by its type', () => {
+  const pad = { pad: { ...device('pad', 'My pad'), type: 'launchpad' as const } }
+  const ring = { ...virtual('v2', 'Ring', false), part_of: { device_id: 'pad', part: 'Matrix' } }
+  assert.equal(isOnLaunchpad(virtual('v1', 'My pad', 'pad'), pad), true)
+  assert.equal(isOnLaunchpad(ring, pad), true)
+  assert.equal(isOnLaunchpad(virtual('launchpad-x', 'Launchpad X', 'strip'), devices), false)
 })

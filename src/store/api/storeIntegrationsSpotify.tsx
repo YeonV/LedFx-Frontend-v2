@@ -1,6 +1,13 @@
 import { produce } from 'immer'
 import { Ledfx } from '../../api/ledfx'
+import { integrationOfType } from '../../utils/integrations'
 import type { IStore } from '../useStore'
+import useStore from '../useStore'
+
+const callSpotify = async (method: 'POST' | 'PUT' | 'DELETE', body: any) => {
+  const spotify = integrationOfType('spotify', useStore.getState().integrations)
+  return spotify && (await Ledfx(`/api/integrations/spotify/${spotify.id}`, method, body))
+}
 
 const storeIntegrationsSpotify = (set: any) => ({
   getSpTriggers: async () => {
@@ -17,7 +24,7 @@ const storeIntegrationsSpotify = (set: any) => ({
     }
   },
   addSpSongTrigger: async ({ scene_id, song_id, song_name, song_position }: any) => {
-    await Ledfx('/api/integrations/spotify/spotify', 'POST', {
+    await callSpotify('POST', {
       scene_id,
       song_id,
       song_name,
@@ -25,17 +32,15 @@ const storeIntegrationsSpotify = (set: any) => ({
     })
   },
   editSpSongTrigger: async ({ scene_id, song_id, song_name, song_position }: any) => {
-    await Ledfx('/api/integrations/spotify/spotify', 'PUT', {
+    await callSpotify('PUT', {
       scene_id,
       song_id,
       song_name,
       song_position
     })
   },
-  toggleSpTrigger: (SpotifyId: string, config: any) =>
-    Ledfx(`/api/integrations/spotify/${SpotifyId}`, 'PUT', config),
   deleteSpTrigger: async (config: any) => {
-    await Ledfx('/api/integrations/spotify/spotify', 'DELETE', config)
+    await callSpotify('DELETE', config)
     // set(state=>state.getIntegrations())
   }
 })

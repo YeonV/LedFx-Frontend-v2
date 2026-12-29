@@ -4,6 +4,8 @@ import { useParams } from 'react-router-dom'
 import useStore from '../../store/useStore'
 import PixelGraph from '../../components/PixelGraph/PixelGraph'
 import { Virtual } from '../../api/ledfx.types'
+import NotFound from '../Device/NotFound'
+import useIsMissing from '../../hooks/useIsMissing'
 
 const Graph = () => {
   const fade = false
@@ -15,6 +17,7 @@ const Graph = () => {
   const [virtual, setVirtual] = useState<Virtual | undefined>(undefined)
 
   const graphs = useStore((state) => state.graphs)
+  const isMissing = useIsMissing(virtId)
   const getV = () => {
     for (const prop in virtuals) {
       if (virtuals[prop].id === virtId) {
@@ -39,6 +42,8 @@ const Graph = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [graphs, setPixelGraphs, getVirtuals, getSchemas, effectType])
+
+  if (isMissing) return <NotFound />
 
   return (
     <Box

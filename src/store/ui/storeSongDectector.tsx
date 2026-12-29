@@ -24,7 +24,7 @@ const loadTriggers = (): SongDetectorTrigger[] => {
 }
 
 // Save triggers to localStorage
-const saveTriggers = (triggers: SongDetectorTrigger[]) => {
+export const saveTriggers = (triggers: SongDetectorTrigger[]) => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(triggers))
   } catch (e) {

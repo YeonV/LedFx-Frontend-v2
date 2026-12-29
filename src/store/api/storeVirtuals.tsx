@@ -1,7 +1,9 @@
 import { produce } from 'immer'
 import { Ledfx } from '../../api/ledfx'
 import type { IStore } from '../useStore'
+import useStore from '../useStore'
 import { Effect, EffectConfig, Virtual } from '../../api/ledfx.types'
+import { isGap } from '../../pages/Devices/EditVirtuals/EditMatrix/processMatrix'
 
 export interface IVirtualOrder {
   virtId: string
@@ -278,7 +280,10 @@ const storeVirtuals = (set: any) => ({
     start: number,
     stop: number,
     flip: boolean
-  ) => {
+  ): Promise<boolean> => {
+    // A gap has no pixels to light, and LedFx refuses to.
+    const { devices, highlightOffSegment } = useStore.getState()
+    if (isGap(device, devices)) return highlightOffSegment(virtId)
     const resp = await Ledfx(`/api/virtuals_tools/${virtId}`, 'PUT', {
       tool: 'highlight',
       device,

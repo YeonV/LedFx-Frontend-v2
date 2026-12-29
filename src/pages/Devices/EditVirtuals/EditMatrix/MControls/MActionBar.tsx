@@ -23,8 +23,12 @@ import GroupControls from './GroupControls'
 import BladeIcon from '../../../../../components/Icons/BladeIcon/BladeIcon'
 import MatrixStudioButton from '../MatrixStudio'
 import { assignStudioColors } from '../studioPalette'
-import { findUnknownDevices, type UnknownDevice } from '../importMatrix'
+import { findLayoutDevices, withDeviceIds, type LayoutDevices } from '../importMatrix'
+import type { IDevice, IMCell } from '../M.utils'
+import type { Device } from '../../../../../api/ledfx.types'
 import ImportDevicesDialog from '../ImportDevicesDialog'
+import { withEmptyGaps } from '../processMatrix'
+import { isListed } from '../../../../../utils/helperNames'
 
 const MActionBar = ({
   virtual,
@@ -82,10 +86,7 @@ const MActionBar = ({
     })
 
     const eligible = Object.entries(devices).filter(
-      ([id, device]) =>
-        device.config.pixel_count !== undefined &&
-        !id.startsWith('gap-') &&
-        ['mask', 'foreground', 'background'].every((suffix) => !id.endsWith(suffix))
+      ([, device]) => device.config.pixel_count !== undefined && isListed(device)
     )
 
     // Hand the studio a fixed palette family per device. It only auto-assigns
@@ -94,7 +95,7 @@ const MActionBar = ({
     const studioColors = assignStudioColors(eligible.map(([id]) => id))
 
     return {
-      name: virtual.id,
+      name: virtual.config.name,
       matrixData: m,
       deviceList: eligible.map(([id, device]) => {
         const virtualId = deviceIdToVirtualIdMap.get(id)
@@ -103,13 +104,13 @@ const MActionBar = ({
         return {
           deviceId: id,
           count: device.config.pixel_count!,
-          name: device.config.name || id,
+          name: device.config.name,
           order,
           colors: studioColors.get(id)
         }
       })
     }
-  }, [virtual.id, m, devices, virtualOrder, virtuals])
+  }, [virtual.config.name, m, devices, virtualOrder, virtuals])
 
   // const isValidMatrixLayout = (data: any): boolean => {
   //   return Array.isArray(data.matrixData)
@@ -143,10 +144,9 @@ const MActionBar = ({
   // }
 
   // A layout held back because it references devices LedFx does not have.
-  const [pendingImport, setPendingImport] = useState<{
-    matrixData: any
-    unknown: UnknownDevice[]
-  } | null>(null)
+  const [pendingImport, setPendingImport] = useState<
+    (LayoutDevices & { matrixData: IMCell[][] }) | null
+  >(null)
   const [creatingDevices, setCreatingDevices] = useState(false)
 
   /**
@@ -156,15 +156,16 @@ const MActionBar = ({
    * than surfacing later as a save that silently reverts.
    */
   const applyImportedMatrix = useCallback(
-    (matrixData: any) => {
+    (matrixData: any, layoutDevices: IDevice[] = []) => {
       if (!Array.isArray(matrixData)) return
-      const unknown = findUnknownDevices(matrixData, devices)
+      const layout = withEmptyGaps(matrixData, devices)
+      const { known, unknown } = findLayoutDevices(layout, layoutDevices, devices)
       if (unknown.length === 0) {
-        setM(matrixData)
+        setM(withDeviceIds(layout, known))
         showSnackbar('success', 'Matrix layout imported!')
         return
       }
-      setPendingImport({ matrixData, unknown })
+      setPendingImport({ matrixData: layout, known, unknown })
     },
     [devices, setM, showSnackbar]
   )
@@ -173,37 +174,37 @@ const MActionBar = ({
     if (!pendingImport) return
     setCreatingDevices(true)
     try {
-      for (const device of pendingImport.unknown) {
+      const known = { ...pendingImport.known }
+      for (const { deviceId, name, pixelCount } of pendingImport.unknown) {
         // Sequential: each POST rewrites the device config file, so parallel
         // creates can drop one another's entry.
-        await addDevice({
+        const answer: { device?: Device } | undefined = await addDevice({
           type: 'dummy',
           config: {
             center_offset: 0,
             icon_name: 'mdi:help-circle-outline',
-            name: device.deviceId,
-            pixel_count: device.pixelCount,
+            name,
+            pixel_count: pixelCount,
             refresh_rate: 64
           }
         })
+        if (answer?.device) known[deviceId] = answer.device.id
       }
       await getDevices()
 
-      // Ledfx() swallows request failures into a snackbar, so confirm against a
-      // fresh device list rather than assuming every create landed. Importing a
-      // layout that still cannot be saved would put back exactly the silent
-      // revert this dialog exists to prevent.
-      const stillMissing = findUnknownDevices(pendingImport.matrixData, useStore.getState().devices)
+      // Importing a layout that still cannot be saved would put back exactly the
+      // silent revert this dialog exists to prevent.
+      const stillMissing = pendingImport.unknown.filter(({ deviceId }) => !known[deviceId])
       if (stillMissing.length > 0) {
         showSnackbar(
           'error',
-          `Could not create ${stillMissing.map((d) => d.deviceId).join(', ')} - layout not imported`
+          `Could not create ${stillMissing.map((d) => d.name).join(', ')} - layout not imported`
         )
-        setPendingImport({ ...pendingImport, unknown: stillMissing })
+        setPendingImport({ ...pendingImport, known, unknown: stillMissing })
         return
       }
 
-      setM(pendingImport.matrixData)
+      setM(withDeviceIds(pendingImport.matrixData, known))
       showSnackbar(
         'success',
         `Created ${pendingImport.unknown.length} dummy device${pendingImport.unknown.length === 1 ? '' : 's'} and imported the layout`
@@ -216,7 +217,7 @@ const MActionBar = ({
 
   useEffect(() => {
     if (pendingMatrixLayout) {
-      applyImportedMatrix(pendingMatrixLayout.matrixData)
+      applyImportedMatrix(pendingMatrixLayout.matrixData, pendingMatrixLayout.deviceList)
       setPendingMatrixLayout(null)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -270,7 +271,7 @@ const MActionBar = ({
       }
       if (data && Array.isArray(data.matrixData) && data.source === 'MatrixStudio') {
         setExternalStudioRef(null)
-        applyImportedMatrix(data.matrixData)
+        applyImportedMatrix(data.matrixData, data.deviceList)
         // --- When data is received, the session is over. Unlock the UI. ---
         setExternalEditorOpen(false)
       }
@@ -401,7 +402,7 @@ const MActionBar = ({
                   const url = URL.createObjectURL(blob)
                   const a = document.createElement('a')
                   a.href = url
-                  a.download = `${virtual.id}.json`
+                  a.download = `${virtual.config.name}.json`
                   document.body.appendChild(a)
                   a.click()
                   document.body.removeChild(a)

@@ -48,7 +48,7 @@ function ConfirmationDialogRaw(props: ConfirmationDialogRawProps) {
   const [valueState, setValue] = React.useState(valueProp)
   const [checkButtonType, setButtonType] = React.useState(false)
   const [checkSliderType, setSliderType] = React.useState(false)
-  const [checkID, setID] = React.useState(null)
+  const [checkID, setID] = React.useState<string | null>(null)
   const [dropDownRenderList, setdropDownRenderList] = React.useState([])
   const [switchValue, setSwitchValue] = React.useState(false)
   const [sliderValue, setSliderValue] = React.useState(0)
@@ -64,10 +64,7 @@ function ConfirmationDialogRaw(props: ConfirmationDialogRawProps) {
   const createQlcListener = useStore((state) => state.addQLCSongTrigger)
   const getIntegrations = useStore((state) => state.getIntegrations)
 
-  const SceneSet =
-    qlcInfo &&
-    qlcInfo?.event_types &&
-    qlcInfo?.event_types?.scene_activated?.event_filters?.scene_id
+  const scenes = useStore((state) => state.scenes)
 
   const EffectSet =
     qlcInfo && qlcInfo?.event_types && qlcInfo?.event_types.effect_set?.event_filters?.effect_name
@@ -145,7 +142,7 @@ function ConfirmationDialogRaw(props: ConfirmationDialogRawProps) {
       setformData(newFormState)
     } else {
       const qlcDatanewArr: any = qlcData.slice()
-      qlcDatanewArr[0][event.target.value[0]] = value
+      if (checkID !== null) qlcDatanewArr[0][checkID] = value
       const newqlcPayload = Object.assign({}, ...qlcDatanewArr)
       const newSliderState = {
         ...formData,
@@ -316,19 +313,17 @@ function ConfirmationDialogRaw(props: ConfirmationDialogRawProps) {
               <em>None</em>
             </MenuItem>
             <ListSubheader color="primary">Scene Set</ListSubheader>
-            {SceneSet &&
-              SceneSet.length > 0 &&
-              SceneSet.map((val: any, idx: any) => (
-                <MenuItem
-                  key={idx}
-                  value={JSON.stringify({
-                    event_type: 'scene_activated',
-                    event_name: val
-                  })}
-                >
-                  <option>{val}</option>
-                </MenuItem>
-              ))}
+            {Object.entries(scenes).map(([id, scene]) => (
+              <MenuItem
+                key={id}
+                value={JSON.stringify({
+                  event_type: 'scene_activated',
+                  event_name: id
+                })}
+              >
+                <option>{scene.name}</option>
+              </MenuItem>
+            ))}
             <ListSubheader color="primary">Effect Set</ListSubheader>
 
             {EffectSet &&

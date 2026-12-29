@@ -3,6 +3,7 @@ import { useInstanceLoaded, useInstanceOptions } from '../../useInstanceOptions'
 import { unlistedLabel } from '../../fields'
 import useStore from '../../../../store/useStore'
 import BladeFrame from '../BladeFrame'
+import { isListed } from '../../../../utils/helperNames'
 
 const VirtualPicker = ({
   title,
@@ -21,7 +22,6 @@ const VirtualPicker = ({
   const virtuals = useStore((state) => state.virtuals)
   useInstanceOptions('virtuals') // loads them
   const loaded = useInstanceLoaded('virtuals')
-  const complex = ['mask', 'foreground', 'background']
   // device-backed virtuals only; a layer may still point at one this hides (automagic's
   // `<name>-mask`), which then gets its own entry below
   const listed = Object.keys(virtuals).filter((v) =>
@@ -29,9 +29,7 @@ const VirtualPicker = ({
       ? true
       : typeof virtuals[v].is_device === 'string' &&
         virtuals[v].is_device !== '' &&
-        v &&
-        !complex.some((c) => v.endsWith(c)) &&
-        !v.startsWith('gap-')
+        isListed(virtuals[v])
   )
   return (
     <BladeFrame

@@ -3,14 +3,15 @@ import { Box, Dialog, DialogContent, DialogTitle, IconButton } from '@mui/materi
 import BladeIcon from '../../../../Icons/BladeIcon/BladeIcon'
 import useStore from '../../../../../store/useStore'
 import SpAlbumArtForm from './SpAlbumArtForm'
+import useIntegration from '../../../../../hooks/useIntegration'
 
 const SpAlbumArt = () => {
-  const integrations = useStore((state) => state.integrations)
+  const spotifyIntegration = useIntegration('spotify')
   const spAuthenticated = useStore((state) => state.spotify.spAuthenticated)
 
   const [open, setOpen] = useState(false)
 
-  if (!(integrations.spotify?.active && spAuthenticated)) return null
+  if (!(spotifyIntegration?.active && spAuthenticated)) return null
 
   return (
     <Box>

@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/shallow'
 import hexColor from '../../pages/Devices/EditVirtuals/EditMatrix/Actions/hexColor'
 
 import { useSubscription } from '../../utils/Websocket/WebSocketProvider'
+import { isOnLaunchpad } from '../../utils/ownVirtual'
 
 const PixelGraphBase = ({
   virtId,
@@ -132,10 +133,7 @@ const PixelGraphBase = ({
         maxWidth: fullScreen ? '100vw' : '520px',
         maxHeight: fullScreen ? '100vh' : 'unset',
         display: 'flex',
-        flexDirection:
-          virtuals[virtId].id === 'launchpad-x' || virtuals[virtId].id === 'launchpad-x-matrix'
-            ? 'column-reverse'
-            : 'column',
+        flexDirection: isOnLaunchpad(virtuals[virtId], devices) ? 'column-reverse' : 'column',
         width: '100%',
         borderRadius: !round ? 0 : '10px',
         overflow: 'hidden',

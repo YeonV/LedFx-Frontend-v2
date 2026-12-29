@@ -23,6 +23,9 @@ import {
 import { Add, CalendarViewDay, Delete, FormatListBulleted, PlayArrow } from '@mui/icons-material'
 import isElectron from 'is-electron'
 import useStore from '../../store/useStore'
+import { commonScenes } from '../../utils/commonScenes'
+import type { CommonScene } from '../../utils/commonScenes'
+import type { GetScenesApiResponse } from '../../api/ledfx.types'
 import Instances from './Instances'
 import SceneImage from '../../pages/Scenes/ScenesImage'
 import useStyles from '../../pages/Scenes/Scenes.styles'
@@ -32,7 +35,7 @@ export default function HostManager() {
   const theme = useTheme()
   const classes = useStyles()
   const [instanceVariant] = useState<'buttons' | 'line'>('line')
-  const [commonScenes, setCommonScenes] = useState<Record<string, any>>({})
+  const [scenesOfAll, setScenesOfAll] = useState<CommonScene[]>([])
   const dialogOpen = useStore((state) => state.hostManager || false)
   const edit = useStore((state) => state.dialogs.nohost?.edit || false)
   const setDialogOpen = useStore((state) => state.setHostManager)
@@ -109,65 +112,31 @@ export default function HostManager() {
     async function getCommonScenes(rcores: number[]) {
       try {
         // Fetch all scenes from each core
-        const allScenes = await Promise.all(
-          rcores.map(async (h: number) => {
-            const res = await fetch(`http://localhost:${h}/api/scenes`)
-            const json = await res.json()
-            return json.scenes
+        const cores = await Promise.all(
+          rcores.map(async (port: number) => {
+            const res = await fetch(`http://localhost:${port}/api/scenes`)
+            const json: GetScenesApiResponse = await res.json()
+            return { port, scenes: json.scenes }
           })
         )
-
-        // Get the keys of the scenes from each core
-        const sceneKeys = allScenes.map((scenes) => Object.keys(scenes))
-
-        // Find the common keys
-        const commonKeys = sceneKeys.reduce(
-          (a, b) => a.filter((c) => b.includes(c) && c !== 'blade-scene'),
-          []
-        )
-        // Prepare an empty object for the final scenes
-        const finalScenes: Record<string, any> = {}
-
-        // Iterate over the common keys
-        commonKeys.forEach((key) => {
-          // Iterate over each scene from all cores
-          allScenes.forEach((scenes) => {
-            // If the scene is not in finalScenes, add it
-            if (!finalScenes[key]) {
-              finalScenes[key] = {
-                name: scenes[key]?.name,
-                scene_image: scenes[key]?.scene_image
-              }
-            }
-            // If the current scene's image is not "Wallpaper", update it in finalScenes
-            else if (scenes[key]?.scene_image !== 'Wallpaper') {
-              finalScenes[key] = {
-                name: scenes[key]?.name,
-                scene_image: scenes[key]?.scene_image
-              }
-            }
-          })
-        })
-
-        return finalScenes
+        return commonScenes(cores)
       } catch (e) {
         console.log(e)
-        return {}
+        return []
       }
     }
 
-    getCommonScenes(runningCores).then((res) => setCommonScenes(res))
+    getCommonScenes(runningCores).then((res) => setScenesOfAll(res))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coreStatus, coreParams])
-  // console.log(commonScenes)
-  const activateCommon = async (scene: string) => {
+  const activateCommon = async (scene: CommonScene) => {
     try {
       await Promise.all(
-        runningCores.map(async (h: number) => {
-          const res = await fetch(`http://localhost:${h}/api/scenes`, {
+        scene.ids.map(async ({ port, id }) => {
+          const res = await fetch(`http://localhost:${port}/api/scenes`, {
             method: 'PUT',
             body: JSON.stringify({
-              id: scene,
+              id,
               action: 'activate_in',
               ms: 0
             })
@@ -303,7 +272,7 @@ export default function HostManager() {
           <div style={{ marginTop: '1rem' }}>
             <div style={{ marginBottom: '1rem' }}>
               <Stack direction="row" spacing={2} justifyContent="space-between" alignItems="center">
-                <Tooltip title="Same scene id with different scene config across all running cors. ATTENTION: You have to make sure yourself, they are not colliding!">
+                <Tooltip title="Scenes with the same name on all running cores, whatever their effects are.">
                   <Typography variant="caption" sx={{ marginBottom: '1rem' }}>
                     Common Scenes{' '}
                     <span
@@ -318,7 +287,7 @@ export default function HostManager() {
                     </span>
                   </Typography>
                 </Tooltip>
-                {Object.keys(commonScenes).length > 0 && (
+                {scenesOfAll.length > 0 && (
                   <ToggleButtonGroup
                     size="small"
                     value={alignment}
@@ -337,7 +306,7 @@ export default function HostManager() {
               </Stack>
               <Divider sx={{ marginBottom: '1rem' }} />
             </div>
-            {Object.keys(commonScenes).length > 0 && (
+            {scenesOfAll.length > 0 && (
               <>
                 {alignment === 'list' && (
                   <>
@@ -358,10 +327,10 @@ export default function HostManager() {
                     <Divider />
                   </>
                 )}
-                {Object.keys(commonScenes).map((sc: string) =>
+                {scenesOfAll.map((sc) =>
                   alignment === 'cards' ? (
                     <Card
-                      key={sc}
+                      key={sc.name}
                       className={classes.root}
                       sx={{
                         border: '1px solid',
@@ -373,16 +342,16 @@ export default function HostManager() {
                         style={{ background: theme.palette.background.default }}
                         onClick={() => activateCommon(sc)}
                       >
-                        <SceneImage iconName={commonScenes[sc].scene_image || 'Wallpaper'} />
+                        <SceneImage iconName={sc.scene_image || 'Wallpaper'} />
                       </CardActionArea>
                       <CardActions>
                         <Typography
-                          key={sc}
+                          key={sc.name}
                           className={classes.sceneTitle}
                           variant="h5"
                           component="h2"
                         >
-                          {commonScenes[sc].name}
+                          {sc.name}
                         </Typography>
                       </CardActions>
                     </Card>
@@ -402,19 +371,16 @@ export default function HostManager() {
                           marginRight="2rem"
                           overflow="hidden"
                         >
-                          <SceneImage
-                            key={sc}
-                            iconName={commonScenes[sc].scene_image || 'Wallpaper'}
-                          />
+                          <SceneImage key={sc.name} iconName={sc.scene_image || 'Wallpaper'} />
                         </Box>
                         <Typography
-                          key={sc}
+                          key={sc.name}
                           className={classes.sceneTitle}
                           variant="h5"
                           component="h2"
                           width={165}
                         >
-                          {commonScenes[sc].name}
+                          {sc.name}
                         </Typography>
 
                         <Button

@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { DataGrid, GridColDef, GridEventListener, GridRenderCellParams } from '@mui/x-data-grid'
 import { useMediaQuery, useTheme } from '@mui/material'
 import useStore from '../../store/useStore'
@@ -8,11 +7,9 @@ import ExpanderCard from './ExpanderCard'
 export default function ScenesRecent({ scenes, activateScene, title }: any) {
   const recentScenes = useStore((state) => state.recentScenes)
   const theme = useTheme()
-  const [theScenes, setTheScenes] = useState({})
   const xsmallScreen = useMediaQuery('(max-width: 475px)')
 
   const columns: GridColDef[] = [
-    { field: 'id', headerName: 'ID', width: 0 },
     {
       field: 'scene_image',
       headerName: 'Image',
@@ -40,17 +37,7 @@ export default function ScenesRecent({ scenes, activateScene, title }: any) {
   const sceneBlenderFilter = (sc: string) =>
     scenes[sc] && !scenes[sc].scene_tags?.split(',')?.includes('blender')
 
-  const handleEvent: GridEventListener<'rowClick'> = (params) =>
-    activateScene(Object.keys(scenes).find((s: any) => scenes[s].name === params.row?.name))
-
-  useEffect(() => {
-    const current = {} as any
-    recentScenes.filter(sceneBlenderFilter).map((key: string, i: number) => {
-      current[key] = { ...scenes[key], used: i + 1 }
-      return setTheScenes(current)
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scenes, recentScenes])
+  const handleEvent: GridEventListener<'rowClick'> = (params) => activateScene(params.row.id)
 
   return (
     <ExpanderCard title={title} cardKey="scenesRecent">
@@ -65,10 +52,9 @@ export default function ScenesRecent({ scenes, activateScene, title }: any) {
         // headerHeight={1}
         pageSizeOptions={[5]}
         disableRowSelectionOnClick
-        rows={Object.values(theScenes).map((v: any, i: number) => ({
-          id: i + 1,
-          ...v
-        }))}
+        rows={recentScenes
+          .filter(sceneBlenderFilter)
+          .map((id, i) => ({ ...scenes[id], id, used: i + 1 }))}
         initialState={{
           // pagination: {
           //   pageSize: 100,
@@ -78,7 +64,6 @@ export default function ScenesRecent({ scenes, activateScene, title }: any) {
           },
           columns: {
             columnVisibilityModel: {
-              id: false,
               scene_tags: false
             }
           }

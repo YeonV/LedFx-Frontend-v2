@@ -37,7 +37,7 @@ export default function FrontendPixelsTooSmall() {
   const theme = useTheme()
 
   const [pixelLength, setPixelLength] = useState(fPixels || 50)
-  const [biggestDevice, setBiggestDevice] = useState({ id: '', pixels: 0 })
+  const [biggestDevice, setBiggestDevice] = useState({ name: '', pixels: 0 })
   const marks = [
     { value: 'select', label: 'select' },
     { value: 50, label: '50' },
@@ -68,7 +68,10 @@ export default function FrontendPixelsTooSmall() {
       0
     )
     if (fPixels && showMatrix && tooBig.length > 0 && fPixels < 4096) {
-      setBiggestDevice({ id: biggest, pixels: virtuals[biggest]?.pixel_count })
+      setBiggestDevice({
+        name: virtuals[biggest].config.name,
+        pixels: virtuals[biggest].pixel_count
+      })
       setDialogOpenLessPixels(true)
     }
     if (fPixels && showMatrix && tooBig.length === 0) {
@@ -102,7 +105,7 @@ export default function FrontendPixelsTooSmall() {
         <DialogContentText id="about-dialog-description" marginBottom={3}>
           {fPixels >= biggestDevice.pixels
             ? 'All good now'
-            : `${biggestDevice.id} has ${biggestDevice.pixels} pixels, but the Frontend
+            : `${biggestDevice.name} has ${biggestDevice.pixels} pixels, but the Frontend
           is configured to show only ${fPixels} pixels. Please increase the
           number of pixels`}
         </DialogContentText>

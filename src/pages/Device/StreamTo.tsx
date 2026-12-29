@@ -93,7 +93,7 @@ const StreamToCard = ({
             renderValue={(selected: any) => (
               <Box sx={{ display: 'flex', flexWrap: 'wrap' }}>
                 {selected.map((value: string) => (
-                  <Chip key={value} label={value} />
+                  <Chip key={value} label={virtuals[value]?.config?.name || 'Deleted virtual'} />
                 ))}
               </Box>
             )}

@@ -32,7 +32,6 @@ interface PresetsCardProps {
 
 const PresetsCard = ({ virtual, effectType, presets, style }: PresetsCardProps) => {
   const [name, setName] = useState('')
-  const [valid, setValid] = useState(true)
   const [cloudEffects, setCloudEffects] = useState<any>([])
   const [cloudConfigs, setCloudConfigs] = useState<any>([])
   const [isLoading, setIsLoading] = useState(false)
@@ -163,25 +162,19 @@ const PresetsCard = ({ virtual, effectType, presets, style }: PresetsCardProps) 
       setName('')
     }
 
-  const checkPresetNameExists = (presetName: string): boolean => {
-    const ledfxPresets = presets.ledfx_presets || {}
-    const userPresets = presets.user_presets || {}
-
-    return (
-      Object.keys(ledfxPresets).includes(presetName) ||
-      Object.values(ledfxPresets).some((p) => p.name === presetName) ||
-      Object.keys(userPresets).includes(presetName) ||
-      Object.values(userPresets).some((p) => p.name === presetName)
+  /** LedFx tells names apart without their case and the spaces around them. */
+  const isNamedIn = (list: Record<string, Preset> | undefined, presetName: string): boolean =>
+    Object.values(list || {}).some(
+      (p) => p.name.trim().toLowerCase() === presetName.trim().toLowerCase()
     )
-  }
 
-  const isDefaultPreset = (presetName: string): boolean => {
-    const ledfxPresets = presets.ledfx_presets || {}
-    return (
-      Object.keys(ledfxPresets).includes(presetName) ||
-      Object.values(ledfxPresets).some((p) => p.name === presetName)
-    )
-  }
+  const checkPresetNameExists = (presetName: string): boolean =>
+    isNamedIn(presets.ledfx_presets, presetName) || isNamedIn(presets.user_presets, presetName)
+
+  const isDefaultPreset = (presetName: string): boolean =>
+    isNamedIn(presets.ledfx_presets, presetName)
+
+  const canSave = name.trim().length > 0 && !checkPresetNameExists(name)
 
   const renderPresetsButton = (
     presetsList: Record<string, Preset> | undefined,
@@ -286,7 +279,7 @@ const PresetsCard = ({ virtual, effectType, presets, style }: PresetsCardProps) 
               content={
                 <TextField
                   autoFocus
-                  onKeyDown={(e: any) => e.key === 'Enter' && handleAddPreset()}
+                  onKeyDown={(e: any) => e.key === 'Enter' && canSave && handleAddPreset()}
                   error={checkPresetNameExists(name)}
                   size="small"
                   id="presetNameInput"
@@ -299,11 +292,7 @@ const PresetsCard = ({ virtual, effectType, presets, style }: PresetsCardProps) 
                   }
                   style={{ marginRight: '1rem', flex: 1 }}
                   value={name}
-                  onChange={(e) => {
-                    const newName = e.target.value
-                    setName(newName)
-                    setValid(!checkPresetNameExists(newName))
-                  }}
+                  onChange={(e) => setName(e.target.value)}
                 />
               }
               footer={
@@ -313,7 +302,7 @@ const PresetsCard = ({ virtual, effectType, presets, style }: PresetsCardProps) 
                   </Typography>
                 </div>
               }
-              confirmDisabled={name.length === 0 || checkPresetNameExists(name) || !valid}
+              confirmDisabled={!canSave}
               onConfirm={handleAddPreset}
               startIcon=""
               size="medium"

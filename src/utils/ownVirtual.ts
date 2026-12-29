@@ -49,3 +49,10 @@ export const previewedVirtualId = (
   virtuals: Record<string, Virtual>
 ): string | undefined =>
   frame.is_device ? ownVirtualId(frame.vis_id, devices, virtuals) : frame.vis_id
+
+/** Whether this shows a Launchpad, or a part of one: its first row of pixels is at the bottom. */
+export const isOnLaunchpad = (virtual: Virtual, devices: Record<string, Device>): boolean => {
+  const partOf = virtual.part_of?.device_id
+  const device = deviceOf(virtual, devices) ?? (partOf ? devices[partOf] : undefined)
+  return device?.type === 'launchpad'
+}

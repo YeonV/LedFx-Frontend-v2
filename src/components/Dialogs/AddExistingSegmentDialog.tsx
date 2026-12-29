@@ -13,6 +13,7 @@ import AddCircleIcon from '@mui/icons-material/AddCircle'
 import useStore from '../../store/useStore'
 import BladeFrame from '../SchemaForm/components/BladeFrame'
 import { SubdirectoryArrowRight } from '@mui/icons-material'
+import { listedIds } from '../../utils/helperNames'
 
 const PREFIX = '_AddSegmentDialog'
 
@@ -63,23 +64,10 @@ function ConfirmationDialogRaw(props: ConfirmationDialogRawProps) {
     setValue(event.target.value)
   }
 
-  const virtualKeys = Object.keys(virtuals)
-    .filter((v) => {
-      if (showComplex) {
-        return v
-      } else {
-        return !(v.endsWith('-mask') || v.endsWith('-foreground') || v.endsWith('-background'))
-      }
-    })
-    .filter((v) => (showGaps ? v : !v.startsWith('gap-')))
-    .filter((v) => virtuals[v].segments.length === 1)
+  const virtualKeys = listedIds(virtuals, { showComplex, showGaps }).filter(
+    (v) => virtuals[v].segments.length === 1
+  )
 
-  const segments = virtualKeys.reduce((acc: any, v) => {
-    acc[virtuals[v].config.name] = virtuals[v].segments.flat()
-    return acc
-  }, {})
-
-  // console.log(segments)
   return (
     <Dialog
       disableEscapeKeyDown
@@ -92,19 +80,16 @@ function ConfirmationDialogRaw(props: ConfirmationDialogRawProps) {
       <DialogContent dividers>
         <BladeFrame full>
           <Select value={value} style={{ width: '100%' }} onChange={handleChange}>
-            {Object.keys(segments).map((v) => {
-              const k = virtualKeys.find((vi) => virtuals[vi].config.name === v)
-              return (
-                <MenuItem value={JSON.stringify({ [v]: segments[v] })} key={v}>
-                  {k && virtuals[k].is_device ? (
-                    ''
-                  ) : (
-                    <SubdirectoryArrowRight color="disabled" sx={{ mr: 1 }} />
-                  )}
-                  {v}
-                </MenuItem>
-              )
-            })}
+            {virtualKeys.map((v) => (
+              <MenuItem value={v} key={v}>
+                {virtuals[v].is_device ? (
+                  ''
+                ) : (
+                  <SubdirectoryArrowRight color="disabled" sx={{ mr: 1 }} />
+                )}
+                {virtuals[v].config.name}
+              </MenuItem>
+            ))}
           </Select>
         </BladeFrame>
       </DialogContent>
@@ -133,22 +118,14 @@ function AddExistingSegmentDialog({ virtual, config = {} }: { virtual: any; conf
     setOpen(true)
   }
 
-  const handleClose = (newValue: string) => {
+  const handleClose = (virtId?: string) => {
     setOpen(false)
-    if (!newValue) {
-      return
-    }
-    const [name, segments] = Object.entries(JSON.parse(newValue))[0] as [
-      string,
-      [string, number, number, boolean]
-    ]
-    // console.log(name)
-    // console.log(segments)
-    if (name && segments) {
-      const deviceKey = Object.keys(deviceList).find((d) => deviceList[d].id === segments[0])
+    const segment = virtId && virtuals[virtId]?.segments[0]
+    if (segment) {
+      const deviceKey = Object.keys(deviceList).find((d) => deviceList[d].id === segment[0])
       const device = deviceKey ? deviceList[deviceKey] : undefined
       // console.log(device)
-      const temp = [...virtual.segments, segments]
+      const temp = [...virtual.segments, segment]
       const test = temp.filter((t) => t.length === 4)
 
       updateSegments(virtual.id, test).then(() => {
@@ -173,7 +150,7 @@ function AddExistingSegmentDialog({ virtual, config = {} }: { virtual: any; conf
           }
         }
         if (device) {
-          highlightSegment(virtual.id, device.id, segments[1], segments[2], false)
+          highlightSegment(virtual.id, device.id, segment[1], segment[2], false)
         }
       })
     }

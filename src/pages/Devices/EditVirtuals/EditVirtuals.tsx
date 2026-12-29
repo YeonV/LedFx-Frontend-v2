@@ -102,6 +102,7 @@ export default function EditVirtuals({
   const classes = useEditVirtualsStyles()
   const showSnackbar = useStore((state) => state.ui.showSnackbar)
   const getDevices = useStore((state) => state.getDevices)
+  const devices = useStore((state) => state.devices)
   const virtuals = useStore((state) => state.virtuals)
   const setDialogOpenEditVirtual = useStore((state) => state.setDialogOpenEditVirtual)
   const activeSegment = useStore((state) => state.activeSegment)
@@ -174,11 +175,14 @@ export default function EditVirtuals({
     const output = getOverlapping(virtual?.segments)
     const overlap = Object.keys(output).find((k) => output[k].overlap)
     if (overlap) {
-      showSnackbar('warning', `Overlapping in ${overlap} detected! Please Check your config`)
+      showSnackbar(
+        'warning',
+        `Overlapping in ${devices[overlap]?.config.name} detected! Please Check your config`
+      )
     } else {
       closeAndReset()
     }
-  }, [isDirty, virtual?.segments, showSnackbar, closeAndReset])
+  }, [isDirty, virtual?.segments, devices, showSnackbar, closeAndReset])
 
   useEffect(() => {
     getDevices()

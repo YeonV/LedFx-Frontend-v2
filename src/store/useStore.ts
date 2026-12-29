@@ -18,6 +18,7 @@ import storeIntegrations from './api/storeIntegrations'
 import storeIntegrationsSpotify from './api/storeIntegrationsSpotify'
 import storePresets from './api/storePresets'
 import storeConfig from './api/storeConfig'
+import storeMigrationReport from './api/storeMigrationReport'
 import storeActions from './api/storeActions'
 import storeColors from './api/storeColors'
 import storeSpotifyActions from './ui/storeSpotifyActions'
@@ -76,6 +77,7 @@ const useStore = create(
           ...storePresets(set),
           ...storeConfig(set),
           ...storeActions(set),
+          ...storeMigrationReport(set),
           ...storeIntegrationsSpotify(set),
           ...storePlaylist(set),
           ...storeAssets(set),
@@ -129,7 +131,9 @@ const useStore = create(
                   'schemasMissing',
                   'audioDevices',
                   'comPorts',
-                  'instanceLoaded'
+                  'instanceLoaded',
+                  'migrationInfo',
+                  'migrationReport'
                 ].includes(key)
             )
           )

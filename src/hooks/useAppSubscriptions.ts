@@ -74,8 +74,10 @@ const useAppSubscriptions = () => {
   useSubscription('show_message', (e: any) => {
     showSnackbar(e.type, e.message)
   })
-  useSubscription('scene_activated', (e: any) => {
-    showSnackbar('info', 'Scene activated: ' + e.scene_id)
+  useSubscription('scene_activated', async ({ scene_id: id }: { scene_id: string }) => {
+    const { scenes, getScenes } = useStore.getState()
+    const scene = scenes[id] ?? (await getScenes())?.[id]
+    showSnackbar('info', scene ? `Scene activated: ${scene.name}` : 'Scene activated')
   })
   useSubscription('song_detected', (e: any) => {
     setProtoCall(buildSongProtocolUrl(e))

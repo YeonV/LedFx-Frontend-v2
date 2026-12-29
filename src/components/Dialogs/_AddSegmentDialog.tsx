@@ -13,6 +13,7 @@ import AddCircleIcon from '@mui/icons-material/AddCircle'
 import useStore from '../../store/useStore'
 import BladeFrame from '../SchemaForm/components/BladeFrame'
 import { deviceLabel } from '../../utils/ownVirtual'
+import { listedIds } from '../../utils/helperNames'
 
 const PREFIX = '_AddSegmentDialog'
 
@@ -64,15 +65,7 @@ function ConfirmationDialogRaw(props: ConfirmationDialogRawProps) {
   }
 
   delete other.deviceList
-  const deviceKeys = Object.keys(props.deviceList)
-    .filter((v) => {
-      if (showComplex) {
-        return v
-      } else {
-        return !(v.endsWith('-mask') || v.endsWith('-foreground') || v.endsWith('-background'))
-      }
-    })
-    .filter((v) => (showGaps ? v : !v.startsWith('gap-')))
+  const deviceKeys = listedIds(props.deviceList, { showComplex, showGaps })
 
   return (
     <Dialog

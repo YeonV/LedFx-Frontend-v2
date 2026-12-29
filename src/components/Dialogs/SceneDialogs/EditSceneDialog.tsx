@@ -265,7 +265,7 @@ const EditSceneDialog = () => {
     }
   }
 
-  const handleEditSceneWithVirtuals = () => {
+  const handleEditSceneWithVirtuals = async () => {
     // Transform sceneVirtuals - keep action field for backend
     const virtualsToSave = Object.entries(sceneVirtuals).reduce((acc, [virtualId, virtualData]) => {
       if (Object.keys(virtualData).length === 0) {
@@ -278,9 +278,19 @@ const EditSceneDialog = () => {
       return acc
     }, {} as any)
 
-    updateScene(name, sceneId, image, tags, url, payload, midiActivate, virtualsToSave).then(() => {
-      getScenes()
-    })
+    const resp = await updateScene(
+      name,
+      sceneId,
+      image,
+      tags,
+      url,
+      payload,
+      midiActivate,
+      virtualsToSave
+    )
+    getScenes()
+    // LedFx said why it refused: the dialog stays open with what was typed.
+    if (resp?.status !== 'success') return
 
     setName('')
     setImage('')

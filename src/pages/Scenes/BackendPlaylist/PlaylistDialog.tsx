@@ -276,7 +276,7 @@ export default function PlaylistDialog({
                                 #{index + 1}
                               </Typography>
                               <Typography variant="body2">
-                                {sceneData?.name || item.scene_id}
+                                {sceneData?.name || 'Deleted scene'}
                               </Typography>
                             </Stack>
                           }
