@@ -30,7 +30,7 @@ const Title = (
           </Typography>
         </Tooltip>
         {!process.env.MS_STORE &&
-        !process.env.OFFICIAL &&
+        !process.env.REACT_APP_OFFICIAL &&
         process.env.NODE_ENV !== 'development' &&
         newVerOnline &&
         frConfig?.updateUrl &&
@@ -46,7 +46,7 @@ const Title = (
           </Button>
         ) : null}
         {!process.env.MS_STORE &&
-        process.env.OFFICIAL &&
+        process.env.REACT_APP_OFFICIAL &&
         process.env.NODE_ENV !== 'development' &&
         !isElectron() &&
         updateAvailable &&
