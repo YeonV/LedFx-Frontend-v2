@@ -16,7 +16,7 @@ const BladeScene = ({
     .map((vi: any) => vs[vi].segments[0][0])
     .filter((value, index, array) => array.indexOf(value) === index)
   const virtuals: any = Object.keys(vs)
-    .filter((v: any) => autogenerating.indexOf(v) === -1)
+    .filter((v) => !autogenerating.some((deviceId) => deviceId === vs[v].is_device))
     .reduce((obj, key) => {
       return {
         ...obj,

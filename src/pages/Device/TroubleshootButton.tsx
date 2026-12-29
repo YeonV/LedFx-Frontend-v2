@@ -16,6 +16,7 @@ import { TransitionProps } from '@mui/material/transitions'
 import useTroubleshootStyles from './Troubleshoot.styles'
 import useStore from '../../store/useStore'
 import Wled from '../../components/Icons/Wled'
+import { deviceOf } from '../../utils/ownVirtual'
 
 const Transition = forwardRef<unknown, TransitionProps>(function Transition(props, ref) {
   return <Slide direction="up" ref={ref} {...(props as any)} />
@@ -34,6 +35,7 @@ const Row = ({ name, value }: { name: string; value: any }) => {
 export default function TroubleshootButton({ virtual }: any): JSX.Element | null {
   const classes = useTroubleshootStyles()
   const devices = useStore((state) => state.devices)
+  const device = deviceOf(virtual, devices)
   const getPing = useStore((state) => state.getPing)
   const [open, setOpen] = useState(false)
   const [wledData, setWledData] = useState<any>({})
@@ -42,14 +44,14 @@ export default function TroubleshootButton({ virtual }: any): JSX.Element | null
   const [uptime, setUptime] = useState(0)
 
   const ping = async () => {
-    if (devices[virtual.id]) {
+    if (device) {
       if (!loading) {
         setLoading(true)
       }
-      const res = await fetch(`http://${devices[virtual.id].config.ip_address}/json/info`)
+      const res = await fetch(`http://${device.config.ip_address}/json/info`)
       const resp = await res.json()
       setWledData(resp)
-      const pinging = getPing(virtual.id)
+      const pinging = getPing(device.id)
       const resPing = await pinging
       setPingData(resPing)
     }
@@ -59,8 +61,7 @@ export default function TroubleshootButton({ virtual }: any): JSX.Element | null
     const TimerInt =
       virtual &&
       virtual.config &&
-      devices[virtual.id] &&
-      devices[virtual.id].type === 'wled' &&
+      device?.type === 'wled' &&
       setInterval(() => {
         setUptime((time) => time + 1)
       }, 1000)
@@ -69,9 +70,9 @@ export default function TroubleshootButton({ virtual }: any): JSX.Element | null
         clearInterval(TimerInt)
       }
     }
-  }, [virtual, devices])
+  }, [virtual, device])
 
-  return virtual && virtual.config && devices[virtual.id] && devices[virtual.id].type === 'wled' ? (
+  return virtual && virtual.config && device?.type === 'wled' ? (
     <>
       <Button color="inherit" onClick={() => setOpen(true)} style={{ marginRight: '.5rem' }}>
         <BugReport />

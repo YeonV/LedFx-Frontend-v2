@@ -128,11 +128,6 @@ const storeVirtuals = (set: any) => ({
           if (data.effect_type) {
             virtual.last_effect = data.effect_type as any
           }
-          // Update streaming state via devices if this is a device
-          if (virtual.is_device && state.devices[data.virtual_id]) {
-            // Streaming state is tracked in devices, not directly on virtuals
-            // The UI reads from devices[virtual]?.active_virtuals.length > 0
-          }
         }
       }),
       false,

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import useStore from '../../store/useStore'
 import { useWebSocket, useSubscription } from './WebSocketProvider'
+import { previewFilter } from '../ownVirtual'
 
 export const WebSocketManager = () => {
   const { send, isConnected } = useWebSocket()
@@ -105,7 +106,7 @@ export const WebSocketManager = () => {
     if (isConnected && pixelGraphs.length > 0) {
       pixelGraphs.forEach((d, i) => {
         const request = {
-          event_filter: { vis_id: d, is_device: !!virtuals[d]?.is_device },
+          event_filter: previewFilter(d, virtuals),
           event_type: 'visualisation_update',
           id: i,
           type: 'subscribe_event'

@@ -25,6 +25,7 @@ import useStore from '../../store/useStore'
 import BladeIcon from '../../components/Icons/BladeIcon/BladeIcon'
 import PixelGraph from '../../components/PixelGraph/PixelGraph'
 import Popover from '../../components/Popover/Popover'
+import { deviceOf } from '../../utils/ownVirtual'
 
 const DeviceActions = ({ virtId, effect }: { virtId: string; effect?: boolean }) => {
   const navigate = useNavigate()
@@ -324,7 +325,7 @@ const DbDevices = () => {
       width: 200,
       align: 'left',
       renderCell: (params: GridRenderCellParams) =>
-        devices[Object.keys(devices).find((d) => d === params.row.id) || '']?.online
+        deviceOf(params.row, devices)?.online
           ? virtuals[params.row.id]?.effect?.name
             ? `Effect: ${virtuals[params.row.id]?.effect?.name}`
             : `${virtuals[params.row.id]?.last_effect ? `Last Effect: ${schemas.effects?.[virtuals[params.row.id]?.last_effect as string]?.name ?? virtuals[params.row.id]?.last_effect}` : 'Online'}`
@@ -370,7 +371,7 @@ const DbDevices = () => {
       ),
       width: 260,
       renderCell: (params: GridRenderCellParams) =>
-        devices[Object.keys(devices).find((d) => d === params.row.id) || '']?.online ? (
+        deviceOf(params.row, devices)?.online ? (
           virtuals[params.row.id]?.effect.name ? (
             <DeviceActions virtId={params.row.id} effect />
           ) : (
@@ -379,7 +380,7 @@ const DbDevices = () => {
         ) : virtuals[params.row.id]?.effect.name ? (
           <DeviceActions virtId={params.row.id} effect />
         ) : params.row.is_device ? (
-          <ReconnectButton onClick={() => activateDevice(params.row.id)} />
+          <ReconnectButton onClick={() => activateDevice(params.row.is_device)} />
         ) : null
     }
   ]

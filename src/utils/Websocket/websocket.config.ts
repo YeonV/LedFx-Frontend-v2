@@ -6,6 +6,9 @@
  * the incoming messages before dispatching them to the application.
  */
 
+import useStore from '../../store/useStore'
+import { previewedVirtualId } from '../ownVirtual'
+
 // A centralized list of all events to subscribe to when the WebSocket connects.
 export const initialSubscriptions = [
   { event_type: 'devices_updated', id: 9002 },
@@ -33,13 +36,16 @@ export const initialSubscriptions = [
 // This is used to build the final message handler map.
 export const handlerConfig = {
   // Rule: The value is a function that transforms `data` into the `detail` payload.
-  visualisation_update: (data: any) => ({
-    id: data.vis_id,
-    pixels: data.pixels,
-    shape: data.shape,
-    ...(data.rid && { rid: data.id }),
-    ...(data.timestamp && { timestamp: data.timestamp })
-  }),
+  visualisation_update: (data: any) => {
+    const { devices, virtuals } = useStore.getState()
+    return {
+      id: previewedVirtualId(data, devices, virtuals),
+      pixels: data.pixels,
+      shape: data.shape,
+      ...(data.rid && { rid: data.id }),
+      ...(data.timestamp && { timestamp: data.timestamp })
+    }
+  },
   // Rule: The value is static and will be used as the `detail` payload.
   devices_updated: 'devices_updated',
   device_created: (data: any) => ({

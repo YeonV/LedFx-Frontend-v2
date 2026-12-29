@@ -122,6 +122,8 @@ export interface DeviceSpecific {
   online: boolean;
   virtuals: string[]; 
   active_virtuals: string[]; 
+  /** The virtual whose is_device names this device; null without one, absent before LedFx 3 */
+  own_virtual_id?: string | null;
 }
 
 /**
@@ -146,6 +148,8 @@ export interface Device {
   online: boolean;
   virtuals: string[]; 
   active_virtuals: string[]; 
+  /** The virtual whose is_device names this device; null without one, absent before LedFx 3 */
+  own_virtual_id?: string | null;
 }
 
 // Scene Configuration
